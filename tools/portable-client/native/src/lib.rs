@@ -8,6 +8,7 @@ mod gzip;
 mod memory;
 mod qr;
 mod sound;
+mod stretch;
 mod vault;
 #[cfg(windows)]
 mod windows_microphone;

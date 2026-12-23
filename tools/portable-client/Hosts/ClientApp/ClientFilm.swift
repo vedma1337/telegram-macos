@@ -23,6 +23,7 @@ final class ClientFilm {
     private(set) var hasFailed = false
     private var origin = ClientPictures.now
     var used = ClientPictures.now
+    var turn = 0 { didSet { if turn != oldValue { shown = nil } } }
 
     init(_ session: PlaybackSession, loops: Bool) {
         (self.session, self.loops) = (session, loops)
@@ -53,13 +54,13 @@ final class ClientFilm {
         fill(info)
         if let index = frames.lastIndex(where: { $0.start <= time }) ?? (shown == nil ? frames.indices.first : nil) {
             if shown != frames[index].start {
-                surface.show(info, frames[index].pixels)
+                surface.show(info, frames[index].pixels, turn: turn)
                 shown = frames[index].start
             }
             let later = index + 1 < frames.count ? frames[index + 1].start : isWhole ? length : nil
             if let later { loom_host_wake(Double(max(1000, later - time)) / 1_000_000) }
         }
-        return shown != nil && surface.draw(canvas, rect, radii)
+        return surface.draw(canvas, rect, radii)
     }
 
     private func fill(_ info: PlaybackInfo) {
@@ -130,11 +131,13 @@ final class ClientVideoSurface: PlatformVideoSurface {
         if Thread.isMainThread { loom_host_redraw() } else { DispatchQueue.main.async { loom_host_redraw() } }
     }
 
-    fileprivate func show(_ info: PlaybackInfo, _ pixels: [UInt8]) {
-        guard let look = info.look else {
+    fileprivate func show(_ info: PlaybackInfo, _ pixels: [UInt8], turn: Int) {
+        guard var look = info.look else {
             lock.withLock { (waiting, isCleared) = (nil, false) }
-            return image.show(info.width, info.height, pixels)
+            let turned = ClientTurn.pixels(pixels, info.width, info.height, quarters: turn)
+            return image.show(turned.width, turned.height, turned.pixels)
         }
+        look.turn = PlatformVideoFrame.Turn(rawValue: (look.turn.rawValue + UInt32(4 - turn & 3)) & 3) ?? look.turn
         if let frame = PlatformVideoFrame(width: info.width, height: info.height, look: look, planes: pixels) { show(frame) }
     }
 

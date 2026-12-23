@@ -1,4 +1,5 @@
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -47,17 +48,19 @@ FILES = {
     "Sources/WebProxyTransport/WebProxyConfiguration.swift": SUB / "WebProxyTransport/Sources/WebProxyConfiguration.swift",
 }
 
+PACKAGES = REPO / "packages"
 CLIENT_SHIMS = {"ClientPlatform"}
 CLIENT = {
     **{name: HERE / name for name in ("package.py", "playback")},
     **{f"libvpx/{name}": IOS / "third-party/libvpx/libvpx" / name for name in "LICENSE vp9 vpx vpx_dsp vpx_mem vpx_ports vpx_scale vpx_util".split()},
     **{f"Sources/{name}": HERE / "Shims" / name for name in sorted(CLIENT_SHIMS)},
+    "Sources/MediaPlayerCore/MediaPlayerStatus.swift": PACKAGES / "MediaPlayerCore/Sources/MediaPlayerCore/MediaPlayerStatus.swift",
+    **{f"Sources/ClientMediaCore/{name}.swift": PACKAGES / f"TelegramMedia/Sources/AudioPlayerCore/{name}.swift" for name in ("AudioPlayback", "AudioState")},
 }
 ENGINE_PARTS = (".cargo", "Sources", "engine", "native")
 ENGINE_MODULES = "let engineModules: Set<String> = ["
 SERVICES_PACKAGE = 'let servicesPackage = "'
 
-PACKAGES = REPO / "packages"
 PORTABLE = {
     "AlbumGeometry": PACKAGES / "ChatCore/Sources/AlbumGeometry",
     "ClientDownloads/ChatPhotoBatchWriter.swift": PACKAGES / "ChatUI/Sources/ChatUI/ChatPhotoBatchWriter.swift",
@@ -105,6 +108,9 @@ APP = {
     "TonAmountFormat.swift": PACKAGES / "CurrencyFormat/Sources/CurrencyFormat/TonAmountFormat.swift",
     **{f"{name}.swift": PACKAGES / f"FoundationUtils/Sources/FoundationUtils/{name}.swift" for name in ("DateAndTextExtensions", "LoginCodes")},
     **{f"Account/{name}.swift": PACKAGES / f"InAppSettings/Sources/InAppSettings/{name}.swift" for name in ("InAppNotificationSettings", "PasscodeSettings", "RenderedTotalUnreadCount")},
+    **{f"Gallery/{name}.swift": PACKAGES / f"GalleryUI/Sources/GalleryUI/{name}.swift" for name in ("GalleryCaptionScroll", "GalleryChrome", "GalleryInteractionPolicy")},
+    "Gallery/Geometry.swift": PACKAGES / "FoundationUtils/Sources/FoundationUtils/Geometry.swift",
+    "Gallery/MagnifyViewPlan.swift": PACKAGES / "Loom/Sources/LoomGeometry/MagnifyViewPlan.swift",
     "Account/PasscodeStrengthEstimate.swift": PACKAGES / "FeatureScreensUI/Sources/FeatureScreensUI/Portable/PasscodeStrengthEstimate.swift",
 }
 APP_IMPORTS = re.compile(r"^import (?:AuthenticationServices|ChatModeTypes|FoundationUtils|InAppSettings|InputDataUI|Localization|RepliesPeerIds|Strings|TelegramHelpers|TelegramUtils|ThemeSettings)\n", re.M)
@@ -113,17 +119,19 @@ AUTH = "packages/AuthUI/Sources/AuthUI/Loom"
 LINKED = files.links(REPO, REPO) | files.links(IOS, IOS) if sys.platform == "win32" else frozenset()
 DOCUMENTS = {
     **{f"client.{name}": "tools/portable-client/Loom" for name in ("window", "general", "service")},
+    **{f"gallery.{name}": "packages/GalleryUI/Sources/GalleryUI/Loom" for name in "caption chrome controls geometry interaction navigation thumbnail-selection video".split()},
     "theme.topic-icon": "packages/TelegramTheme/Sources/ThemeInk/Loom",
     **{f"chatlist.{name}": "packages/ChatListUI/Sources/ChatListUI/Loom" for name in ("list", "search", "search-tabs", "folders", "header-control")},
     "main.tabbar": "packages/ChatListUI/Sources/ChatListUI/Loom",
     **{f"folder.{name}": "packages/ChatListUI/Sources/ChatListUI/Loom" for name in ("sharelink", "sharing")},
-    "input.text": "packages/InputDataUI/Sources/InputDataUI/Loom",
+    **{name: "packages/InputDataUI/Sources/InputDataUI/Loom" for name in ("input.text", "ui.menu")},
     **{f"contacts.{name}": "packages/ChatListUI/Sources/ChatListUI/Loom" for name in ("list", "add")},
     "chat.service.presentation": "packages/ChatMessageContent/Sources/ChatMessageContent/Loom",
     "chat.call.presentation": "packages/ChatCompactRows/Sources/ChatCompactRows/Loom",
     **{name: "packages/SettingsUI/Sources/SettingsUI/Loom" for name in "settings.root settings.privacy settings.privacy.selective settings.privacy.exceptions settings.privacy.messages settings.privacy.messages.price settings.privacy.payment settings.autoremove settings.archive settings.twostep settings.twostep.entry settings.twostep.reset settings.sessions sessions.websites settings.blocked settings.notifications settings.reactionnotifications settings.notificationcategory settings.notificationexception settings.notificationsound settings.litemode settings.language stickers.installed stickers.archived stickers.featured stickers.customEmoji sessions.session proxy.list proxy.edit settings.logout settings.about".split()},
     **{name: "packages/FeatureScreensUI/Sources/FeatureScreensUI/Loom" for name in "calendar.picker app.date_picker settings.folders settings.folders.folder settings.folders.icon sidebar.folder.actions".split()},
     **{f"chat.{name}": "packages/ChatUI/Sources/ChatUI/Loom" for name in "history.list.drawn history.separator.layout history.metrics header.monoforum message.menu actions.menu input.send.menu input.dictation.items input.keyboard input.keyboard.view".split()},
+    "audio.playerbar": "packages/FeatureScreensUI/Sources/FeatureScreensUI/Loom",
     "peer.info.rows": "packages/PeerInfoUI/Sources/PeerInfoUI/Loom",
     **{name: "packages/FeatureScreensUI/Sources/FeatureScreensUI/Loom" for name in "app.peer_picker passcode.coldstart settings.passcode settings.passcode_settings".split()},
     **{f"auth.{step}": AUTH for step in "root loading qr phone code password email emailsetup word awaitingreset signup".split()},
@@ -143,6 +151,10 @@ ICONS = {**{f"icon.notify.{name[0].lower()}{name[1:]}": {"file": f"Icon_Settings
             for side in ("incoming", "outgoing")
             for name, file, shape, color in (("chosen", "PollSelected", "circle", "webPreviewActivityBubble"), ("checked", "PollSelected", "round", "webPreviewActivityBubble"), ("correct", "PollSelected", "circle", "greenBubble"), ("incorrect", "PollSelectedIncorrect", "circle", "redBubble"))},
          **{f"client.key.{name}": {"file": f"Icon_InlineBot{file}.svg"} for name, file in {"url": "Url", "share": "Share", "profile": "Profile", "webapp": "Web", "copy": "Copy"}.items()},
+         **{f"icon.gallery{name}Dim": {"file": f"Icon_{file}.svg", "tint": "#ffffff@0.7"} for name, file in {**{name: f"Gallery{name}" for name in ("More", "Rotate", "Share", "ZoomIn", "ZoomOut")}, "FastSave": "Gallery_FastSave"}.items()},
+         "theme:Icon_VideoSettings:white": {"file": "Icon_VideoSettings.svg", "tint": "#ffffff"},
+         "icon.videoPlayerScrubber": {"file": "Icon_VideoPlayer_Scrubber.svg", "tint": "#ffffff"},
+         **{f"galleryNavigation:{name.lower()}": {"file": f"Icon_Gallery{name}.svg", "tint": "#ffffff"} for name in ("Prev", "Next")},
          "eye.slash.fill": {"file": "Icon_Eye_Off.svg", "tint": "#ffffff"},
          **{f"client.{name}": {"file": f"Icon_{file}.svg", "tint": "#ffffff", "plate": "round:#976fff:0:24"} for name, file in {"premiumUsers": "Peer_Premium", "miniApps": "FilterBots"}.items()},
          **{f"icon.monoforum{name}": {"file": f"Icon_{file}.svg"} for name, file in {"Toggle": "MonoforumToggle", "Pin": "Monoforum_Pin", "Lock": "Monoforum_Lock"}.items()},
@@ -373,6 +385,17 @@ def loom_source(cache):
     return source
 
 
+def add_dark_theme(script, target):
+    spec = importlib.util.spec_from_file_location("sync_fixtures", script)
+    fixtures = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fixtures)
+    themes = json.loads(read(target))
+    write(target, json.dumps({"Dark": {**themes["Night"], "colors": {}}}))
+    (fixtures.THEMES, fixtures.THEME) = ({"Dark": "dark"}, str(target.resolve()))
+    dark = fixtures.themes(REPO)["Dark"]
+    write(target, json.dumps({**themes, "Dark": {**dark, "colors": {**themes["Night"]["colors"], **dark["colors"]}}}, indent=1))
+
+
 def build_app(base, cache):
     loom = loom_source(cache)
     desktop = loom / "Devkit/desktop"
@@ -400,6 +423,7 @@ def build_app(base, cache):
     output = base / "app"
     run_script(desktop / "sync-fixtures.py", REPO, output, *(f"{name}={folder}" for name, folder in DOCUMENTS.items()))
     copy(HERE / "Loom/client.profile.loom", output / "fixtures/client.profile.loom")
+    add_dark_theme(desktop / "sync-fixtures.py", output / "assets/theme/themes.json")
     app_colors(output / "assets/theme/themes.json")
     for mock in (output / "fixtures").glob("*.mock.json"):
         mock.unlink()

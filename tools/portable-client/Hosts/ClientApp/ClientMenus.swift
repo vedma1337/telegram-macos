@@ -48,12 +48,13 @@ final class ClientMenus {
     }
 
     static func shown(_ items: [Value], back: String?) -> [Value] {
-        let rows = items.map { item -> Value in
+        let rows = items.enumerated().map { index, item -> Value in
             guard let fields = item.fields else { return ["title": item] }
             var row = fields
             row["key"] = nil
             row["icon"] = nil
             if let icon = fields["icon"]?.asString, icon.hasPrefix("menu_") { row["lottie"] = .string(icon) }
+            if let slider = fields["slider"]?.fields { row.merge(["row": "slider", "lottieOn": slider["icon"] ?? "", "lottieOff": slider["mutedIcon"] ?? "", "label": fields["title"] ?? "", "pick": .int(index)]) { $1 } }
             return .record(LoomRecord(row))
         }
         return back.map { [["title": .string($0), "image": "theme:Icon_NavigationBack:text"], ["separator": true]] + rows } ?? rows

@@ -244,6 +244,9 @@ let package = Package(
         ),
         .target(name: "CLoomPlayback", path: "Sources/CLoomPlayback", publicHeadersPath: "include", linkerSettings: playbackLink),
         service("MediaPlayback", ["PlatformServices"]),
+        module("MediaPlayerCore"),
+        module("ClientMediaCore", ["MediaPlayerCore", "Postbox"]),
+        .testTarget(name: "ClientMediaCoreTests", dependencies: ["ClientMediaCore", "Postbox"], path: "Sources/ClientMediaCoreTests", swiftSettings: portable),
         .executableTarget(
             name: "MediaPlaybackHelper",
             dependencies: ["CLoomPlayback", "MediaPlayback", "IsolatedProcess", "PlatformServices"],
@@ -259,7 +262,7 @@ let package = Package(
             name: "ClientApp",
             dependencies: [
                 "AlbumGeometry", "ClientDownloads", "ClientSecurity", "ClientSession", "ClientUploads", "ClientNative", "ClientPlatform", "CLoomHost", "LoomTelegramAPI", "TelegramCore", "Postbox", "SwiftSignalKit", "PortableFoundation",
-                "LoomCore", "LoomCompiler", "ImageDecodeIsolated", "MediaPlayback", "IsolatedProcess", "PlatformServices", "TelegramLinks", linux, windows,
+                "LoomCore", "LoomCompiler", "ImageDecodeIsolated", "ClientMediaCore", "MediaPlayback", "IsolatedProcess", "PlatformServices", "TelegramLinks", linux, windows,
             ],
             path: "Sources/ClientApp",
             swiftSettings: portable + [.define("LOOM_CAPTURE"), .define("LOOM_PLATFORM_SERVICES", .when(platforms: [.windows]))],

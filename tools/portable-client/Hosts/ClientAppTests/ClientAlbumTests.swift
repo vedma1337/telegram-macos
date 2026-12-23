@@ -187,7 +187,7 @@ final class ClientAlbumTests: XCTestCase {
         XCTAssertEqual(window.value("forwarding").asString, strings.localized("Chat.List.Photo"))
     }
 
-    func testSameVideoInTwoMessagesHasIndependentMenusAndPlayback() throws {
+    func testSameVideoInTwoMessagesHasIndependentMenusAndOpensItsOwnCopy() throws {
         let sample = try SampleApp(self), clip = try video(sample)
         let (history, key, messages) = try openPairs(sample, [clip, clip])
         let label = sample.app.strings.localized("Chat.List.Video")
@@ -221,14 +221,48 @@ final class ClientAlbumTests: XCTestCase {
             try sample.tap(item.name, button: 1)
             try reply(sample, expecting: expected)
         }
-        defer { media.stop() }
-        for item in plays {
-            media.toggle(item)
-            XCTAssertEqual(media.player?.message, item.message)
-            XCTAssertEqual(media.player?.name, item.name)
-            let cells = try XCTUnwrap(render(width: 592).data.fields?["cells"]?.asList)
-            XCTAssertEqual(cells.filter { $0.fields?["ps"]?.asString != "icon" }.compactMap { $0.fields?["img"]?.asString }, [item.name])
+        for (item, message) in zip(plays, messages) {
+            try sample.tap(item.name)
+            try see(message, in: sample)
+            XCTAssertEqual(Desktop.back?(), true)
+            try sample.settle("the chat") { sample.app.main?.gallery.isOpen == false }
         }
+    }
+
+    private func see(_ message: Message, in sample: SampleApp) throws {
+        try sample.settle("message \(message.id.id) in the gallery") { sample.app.main?.gallery.message?.id == message.id }
+    }
+
+    func testEveryPhotoOpensInTheGalleryAndTheArrowsFollowTheAlbums() throws {
+        let sample = try SampleApp(self), photos = try ["photo.png", "photo.jpg", "video.jpg"].map { try photo(sample, $0) }
+        let (_, _, messages) = try openPairs(sample, photos)
+        XCTAssertEqual(messages.count, 3)
+        for message in messages {
+            try sample.tap(message)
+            try see(message, in: sample)
+            XCTAssertEqual(Desktop.back?(), true)
+            try sample.settle("the chat") { sample.app.main?.gallery.isOpen == false }
+        }
+        XCTAssertEqual(sample.history?.rows.map(\.tiles.count).filter { $0 > 0 }, [2])
+        try sample.tap(messages[0])
+        try sample.settle("the other photos") { sample.app.screens["gallery.navigation"]?.value("arrows").fields?["next"]?.isTruthy == true }
+        for (key, path) in [("right", messages), ("left", messages.reversed())] {
+            for message in path.dropFirst() {
+                XCTAssertEqual(Desktop.taken?(key), true)
+                try see(message, in: sample)
+            }
+        }
+        let album = try XCTUnwrap(Dictionary(grouping: messages) { $0.groupInfo?.stableId }.values.first { $0.count == 2 })
+        XCTAssertEqual(album.count, 2)
+        for message in album + album.prefix(1) {
+            for _ in messages where sample.app.main?.gallery.message?.groupInfo?.stableId != message.groupInfo?.stableId { _ = Desktop.taken?("right") }
+            try sample.tap(String(message.stableId))
+            try see(message, in: sample)
+        }
+        try sample.tap("more")
+        try sample.hover("menu.4")
+        try sample.settle("the choice of the album") { sample.shows("gallery.menu.1") }
+        XCTAssertEqual(sample.app.screens["gallery.menu.1"]?.value("items").asList?.count, 2)
     }
 
     func testRoundVideoAndAnimationStayOutsideAlbums() throws {

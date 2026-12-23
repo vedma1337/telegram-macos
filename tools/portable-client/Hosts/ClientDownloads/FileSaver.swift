@@ -55,6 +55,16 @@ public final class FileSaver {
         }
     }
 
+    public func export(_ source: DownloadSource, _ done: @escaping (URL) -> Void) {
+        store(source, {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let target = folder.appendingPathComponent(DownloadName(source.name).text(in: folder))
+            try DownloadFolder.write($0, to: target, replacing: false)
+            return target
+        }, done)
+    }
+
     public func savePhotos(_ sources: [DownloadSource], stillAvailable: @escaping () -> Bool) {
         guard sources.count > 1, stillAvailable() else { return }
         let request = PlatformOpenPanelRequest(canChooseFiles: false, canChooseDirectories: true, canCreateDirectories: true, directoryURL: folder.url)

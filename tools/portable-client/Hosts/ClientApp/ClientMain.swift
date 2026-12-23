@@ -3,6 +3,7 @@ import ClientSession
 import ClientUploads
 import Foundation
 import LoomCore
+import PlatformServices
 import Postbox
 import SwiftSignalKit
 import TelegramCore
@@ -42,6 +43,8 @@ final class ClientMain {
     let media: ClientMedia
     let pages: ClientPages
     private let settingsMenu: ClientSettingsMenu
+    private let audio: ClientAudio
+    let gallery: ClientGallery
     private(set) var chats: ClientChats?
     private var search: ClientSearch?
     private(set) var history: ClientHistory?
@@ -90,6 +93,16 @@ final class ClientMain {
         pages.account.registerSticker = { [media] in media.sticker($0) }
         pages.emoji = { [media] in media.draw($0, $1, $2, on: $3) || media.custom($0, $1, $2, on: $3) }
         settingsMenu = ClientSettingsMenu(app, account: account, avatars: avatars, labels: labels)
+        audio = try ClientAudio(app, account: account, engine: engine, media: media, labels: labels)
+        gallery = ClientGallery(app, account: account, media: media, avatars: avatars, labels: labels)
+        audio.reveal = { [weak self] in self?.open($0.id.peerId, message: $0) }
+        gallery.picked = { [weak self] in self?.pick($0, $1) }
+        gallery.visited = { [weak self] link in
+            guard let self else { return }
+            if !link.hasPrefix(ClientLink.masked) { self.gallery.close() }
+            self.visit(link)
+        }
+        gallery.deletable = { [weak self] in self?.deletable($0, $0.peers[$0.id.peerId]) == true }
         pages.chat = { [weak self] in self?.open($0) }
         pages.reveal = { [weak self] in self?.reveal($0) }
         pages.folder = { [weak self] id in
@@ -118,12 +131,12 @@ final class ClientMain {
             |> deliverOnMainQueue).start(next: { if !$0.isEmpty { ClientPhone.countries = $0 } }))
         app.art = { [weak self] name, canvas, rect in
             guard let self else { return false }
-            return self.thumbnail(name, canvas, rect) || self.avatars.draw(name, canvas, rect, on: self.app.window)
+            return self.gallery.draw(name, canvas, rect) || self.thumbnail(name, canvas, rect) || self.avatars.draw(name, canvas, rect, on: self.app.window)
         }
         app.window?.editors[ClientComposer.field] = composer
         offering.set((engine.stickers.availableReactions() |> deliverOnMainQueue).start(next: { [weak self] in self?.available = $0 }))
         app.place(chats.screen, "chats")
-        app.show(["stage": "main"])
+        app.show(["stage": "main", "player": .null, "gallery": .null])
         if app.sample { ClientSample.arrange(engine) }
         alerts = ClientAlerts(account, engine: engine, manager: app.session.manager, labels: labels, locked: app.lock.locked.get(), chat: { [weak self] in self?.pages.isEmpty == true ? self?.place : nil }) { [weak self] peer, message in
             self?.pages.closeModals()
@@ -140,7 +153,6 @@ final class ClientMain {
         draftWatch.dispose()
         draftReplyLookup.dispose()
         history?.type(false)
-        media.stop()
         resolving.dispose()
         exporting.dispose()
         routing.dispose()
@@ -155,8 +167,26 @@ final class ClientMain {
 
     func hide() {
         history?.type(false)
-        media.stop()
+        audio.interrupt()
+        gallery.close()
         pages.hide()
+    }
+
+    private func pick(_ action: String, _ messages: [Message]) {
+        guard let message = messages.first else { return pages.unavailable() }
+        let source = media.item(message).flatMap(media.source)
+        switch action {
+        case "message":
+            gallery.close()
+            open(message.id.peerId, message: message)
+        case "profile":
+            gallery.close()
+            pages.profile(message.author?.id ?? message.id.peerId)
+        case "fastSave": source.map(saver.press)
+        case "copy": source.map { saver.export($0) { Platform.current.pasteboard.write(fileURLs: [$0], images: []) } }
+        case "delete": delete(messages)
+        default: perform(action, message)
+        }
     }
 
     private var place: PeerAndThreadId? { history?.place }
@@ -364,6 +394,7 @@ final class ClientMain {
             arriving = isShown ? arriving + added : added
         }
         pages.clear()
+        gallery.close()
         if !isShown {
             if let previous = self.place {
                 draftStore.flush(place: previous)
@@ -395,7 +426,6 @@ final class ClientMain {
 
     private func enter(_ place: PeerAndThreadId, isScheduled: Bool = false) -> Bool {
         history?.type(false)
-        media.stop()
         do {
             header = ClientChatHeader()
             keyboard = nil
@@ -565,6 +595,7 @@ final class ClientMain {
                 self?.pages.showSettings()
                 self?.showPasscode()
             }
+        case "galleryClosed": gallery.escape()
         default: return pages.handle(name)
         }
         return true
@@ -708,7 +739,16 @@ extension ClientMain: ClientHistoryDelegate {
         [.tabs, .chat].contains(header.topics) ? open(PeerAndThreadId(peerId: history.peerId, threadId: nil)) : close()
     }
 
-    func history(_ history: ClientHistory, visit link: String) {
+    func history(_ history: ClientHistory, play message: Message, at share: Double?) {
+        guard media.item(message)?.isViewable == true else { return audio.play(message, at: share) }
+        audio.interrupt()
+        gallery.open(message)
+        if message.containsSecretMedia { let _ = engine.messages.markMessageContentAsConsumedInteractively(messageId: message.id).start() }
+    }
+
+    func history(_ history: ClientHistory, visit link: String) { visit(link) }
+
+    private func visit(_ link: String) {
         if link.hasPrefix(ClientLink.masked) {
             let target = String(link.dropFirst(ClientLink.masked.count))
             guard case .web = ClientRoute(target) else { return app.visit(target) }
@@ -754,7 +794,7 @@ extension ClientMain: ClientHistoryDelegate {
 
     func history(_ history: ClientHistory, press file: ClientItem) {
         if file.isUploading, let message = file.message.flatMap(history.message) {
-            delete(message, .forLocalPeer)
+            delete([message], .forLocalPeer)
         } else if let source = media.source(file) {
             saver.press(source)
         }
@@ -833,8 +873,8 @@ extension ClientMain: ClientHistoryDelegate {
         return (peer as? TelegramUser).map { $0.botInfo == nil } ?? false
     }
 
-    private func delete(_ message: Message, _ type: InteractiveMessagesDeletionType) {
-        let _ = engine.messages.deleteMessagesInteractively(messageIds: [message.id], type: type).start(completed: { [attachments] in attachments.forget(message.media) })
+    private func delete(_ messages: [Message], _ type: InteractiveMessagesDeletionType) {
+        let _ = engine.messages.deleteMessagesInteractively(messageIds: messages.map(\.id), type: type).start(completed: { [attachments] in messages.forEach { attachments.forget($0.media) } })
     }
 
     private func perform(_ action: String, _ message: Message) {
@@ -875,15 +915,19 @@ extension ClientMain: ClientHistoryDelegate {
                 guard let self, $0 == "ok" else { return }
                 let _ = (self.app.sample ? ClientSample.close(self.account.postbox, id) : self.engine.messages.requestClosePoll(messageId: id)).start()
             }
-        case "delete":
-            let peer = message.peers[id.peerId], shared = revocable(message, peer), channel = peer is TelegramChannel
-            let dialog = ClientDialog(text: app.strings.formatted("Chat.Confirm.DeleteMessages1", [1]) ?? "", ok: labels.text("Message.Context.Delete"), cancel: labels.text("Alert.Cancel"),
-                                      third: shared ? labels.text("Chat.Confirm.DeleteMessagesForEveryone") : "", destructive: true)
-            app.ask(dialog) { [weak self] answer in
-                guard let self, answer != "cancel" else { return }
-                self.delete(message, answer == "third" || channel ? .forEveryone : .forLocalPeer)
-            }
+        case "delete": delete([message])
         default: break
+        }
+    }
+
+    private func delete(_ messages: [Message]) {
+        guard let peerId = messages.first?.id.peerId else { return }
+        let peer = messages.first?.peers[peerId], shared = messages.allSatisfy { revocable($0, peer) }, channel = peer is TelegramChannel
+        let dialog = ClientDialog(text: app.strings.formatted("Chat.Confirm.DeleteMessages1", [.int(messages.count)]) ?? "", ok: labels.text("Message.Context.Delete"), cancel: labels.text("Alert.Cancel"),
+                                  third: shared ? labels.text("Chat.Confirm.DeleteMessagesForEveryone") : "", destructive: true)
+        app.ask(dialog) { [weak self] answer in
+            guard let self, answer != "cancel" else { return }
+            self.delete(messages, answer == "third" || channel ? .forEveryone : .forLocalPeer)
         }
     }
 }
@@ -990,6 +1034,7 @@ extension ClientMain {
     private func close() {
         leaveScheduled()
         history?.type(false)
+        gallery.close()
         history = nil
         keyboard = nil
         showTabs(false)

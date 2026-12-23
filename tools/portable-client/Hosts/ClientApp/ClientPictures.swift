@@ -49,16 +49,15 @@ final class ClientPictures {
 
     let account: Account
     private let decoder = ImageDecodeIsolatedClient()
-    private let disposables = DisposableSet()
     private var states: [String: State] = [:]
     private var used: [String: Double] = [:]
     private var files: [String: String] = [:]
-    private var fetching = Set<String>()
+    private var fetching: [String: DisposableSet] = [:]
     private var tries: [String: Int] = [:]
 
     init(_ account: Account) { self.account = account }
 
-    deinit { disposables.dispose() }
+    deinit { fetching.values.forEach { $0.dispose() } }
 
     static var now: Double { Double(DispatchTime.now().uptimeNanoseconds) / 1_000_000_000 }
 
@@ -68,29 +67,42 @@ final class ClientPictures {
             files[key] = path
             return path
         }
-        guard fetching.insert(key).inserted else { return nil }
-        disposables.add(source.fetch(account.postbox.mediaBox).start())
-        disposables.add((account.postbox.mediaBox.resourceData(source.resource) |> filter { $0.complete } |> take(1) |> deliverOnMainQueue).start(next: { [weak self] data in
+        guard fetching[key] == nil else { return nil }
+        let pending = DisposableSet()
+        fetching[key] = pending
+        pending.add(source.fetch(account.postbox.mediaBox).start())
+        pending.add((account.postbox.mediaBox.resourceData(source.resource) |> filter { $0.complete } |> take(1) |> deliverOnMainQueue).start(next: { [weak self] data in
             self?.files[key] = data.path
             loom_host_redraw()
         }))
         return nil
     }
 
-    func image(_ source: ClientResource, edge: Double) -> ClientImage? { image(source.key, edge) { file(source).map { URL(fileURLWithPath: $0) } } }
+    func image(_ source: ClientResource, edge: Double, turn: Int = 0) -> ClientImage? { image(source.key, edge, turn) { file(source).map { URL(fileURLWithPath: $0) } } }
 
-    func image(_ file: URL, edge: Double) -> ClientImage? { image(file.path, edge) { file } }
-
-    private func image(_ key: String, _ edge: Double, _ file: () -> URL?) -> ClientImage? {
-        let edge = min(ImageDecodeRequest.maximumEdge, max(1, Int(edge.rounded(.up))))
-        return image("\(key) \(edge)", edge: edge) { file().flatMap { try? Data(contentsOf: $0) } }
+    func forget(_ source: ClientResource, edge: Double) {
+        for turn in 0 ..< 4 {
+            let key = Self.name(source.key, edge, turn)
+            (states[key], used[key], tries[key]) = (nil, nil, nil)
+        }
+        fetching.removeValue(forKey: source.key)?.dispose()
     }
+
+    func image(_ file: URL, edge: Double) -> ClientImage? { image(file.path, edge, 0) { file } }
+
+    private func image(_ key: String, _ edge: Double, _ turn: Int, _ file: () -> URL?) -> ClientImage? {
+        image(Self.name(key, edge, turn), edge: Self.side(edge), change: turn == 0 ? nil : { $0.turned(turn) }) { file().flatMap { try? Data(contentsOf: $0) } }
+    }
+
+    private static func side(_ edge: Double) -> Int { min(ImageDecodeRequest.maximumEdge, max(1, Int(edge.rounded(.up)))) }
+
+    private static func name(_ key: String, _ edge: Double, _ turn: Int) -> String { "\(key) \(side(edge))" + (turn == 0 ? "" : " \(turn)") }
 
     func tiny(_ data: Data) -> ClientImage? {
-        image("tiny \(data.hashValue)", edge: 40, soft: true) { Self.jpeg(data) }
+        image("tiny \(data.hashValue)", edge: 40, change: { $0.softened() }) { Self.jpeg(data) }
     }
 
-    private func image(_ key: String, edge: Int, soft: Bool = false, _ bytes: () -> Data?) -> ClientImage? {
+    private func image(_ key: String, edge: Int, change: ((DecodedImage) -> DecodedImage)?, _ bytes: () -> Data?) -> ClientImage? {
         switch states[key] {
         case let .ready(image)?:
             used[key] = Self.now
@@ -101,13 +113,14 @@ final class ClientPictures {
         guard let data = bytes() else { return nil }
         states[key] = .loading
         decoder.decode(data, maximumEdge: edge) { result in
-            let result = result.map { soft ? $0.softened() : $0 }
+            let result = result.map { change?($0) ?? $0 }
             DispatchQueue.main.async { [weak self] in self?.finish(key, result) }
         }
         return nil
     }
 
     private func finish(_ key: String, _ result: Result<DecodedImage, IsolatedServiceError>) {
+        guard case .loading? = states[key] else { return }
         switch result {
         case let .success(picture):
             let image = ClientImage()
@@ -164,7 +177,30 @@ extension IsolatedServiceError {
     }
 }
 
+enum ClientTurn {
+    static func pixels(_ source: [UInt8], _ width: Int, _ height: Int, quarters: Int) -> (width: Int, height: Int, pixels: [UInt8]) {
+        let turn = quarters & 3
+        guard turn != 0, source.count == width * height * 4 else { return (width, height, source) }
+        let size = turn == 2 ? (width: width, height: height) : (width: height, height: width)
+        let (start, right, down) = turn == 1 ? (width - 1, width, -1) : turn == 2 ? (width * height - 1, -1, -width) : ((height - 1) * width, -width, 1)
+        var result = [UInt8]()
+        result.reserveCapacity(source.count)
+        for y in 0 ..< size.height {
+            for x in 0 ..< size.width {
+                let place = (start + x * right + y * down) * 4
+                result.append(contentsOf: source[place ..< place + 4])
+            }
+        }
+        return (size.width, size.height, result)
+    }
+}
+
 private extension DecodedImage {
+    func turned(_ quarters: Int) -> DecodedImage {
+        let turned = ClientTurn.pixels(pixels, width, height, quarters: quarters)
+        return DecodedImage(width: turned.width, height: turned.height, pixels: turned.pixels) ?? self
+    }
+
     func softened() -> DecodedImage {
         var pixels = pixels
         for step in [(4, width, height, width * 4), (width * 4, height, width, 4), (4, width, height, width * 4), (width * 4, height, width, 4)] { Self.blur(&pixels, stride: step.0, count: step.1, lines: step.2, next: step.3) }

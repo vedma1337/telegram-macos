@@ -32,6 +32,7 @@ final class ClientApp {
     private let gate = ClientGate<ClientDialog>()
     private var levels: [[Value]] = []
     private var picked: ((Value) -> Void)?
+    private var slid: ((Double) -> Void)?
     private var escaped = false
     private var toasting: ClientTimer?
     private let state = MetaDisposable()
@@ -57,7 +58,7 @@ final class ClientApp {
         window.draw { [weak self] in self?.art?($0, $1, $2) ?? false }
         window.settled = { [weak self] in
             self?.placeFocus()
-            return false
+            return self?.main?.gallery.settle() ?? false
         }
         self.window = window
         lock = try ClientLock(self, vault: ClientVault(root: options.root, secrets: options.sample ? nil : ClientServices.secrets, warn: { Logger.shared.log("Client", $0) }))
@@ -85,14 +86,18 @@ final class ClientApp {
     }
 
     private func scroll(_ name: String) -> Bool {
-        guard !gate.isLocked, ["pageup", "pagedown"].contains(name), let window, let history = screens["history"], !screens.values.contains(where: \.editing) else { return false }
+        guard !gate.isLocked, let window else { return false }
+        if window.value("gallery") != .null {
+            return ["menu", "dialog"].allSatisfy { window.value($0) == .null } && main?.gallery.key(name) == true
+        }
+        guard ["pageup", "pagedown"].contains(name), let history = screens["history"], !screens.values.contains(where: \.editing) else { return false }
         guard !window.value("finding").isTruthy, ["page", "menu", "dialog", "modal"].allSatisfy({ window.value($0) == .null }) else { return false }
         history.key(name, modifiers: 0)
         return true
     }
 
     private func escape() -> Bool {
-        if !gate.isLocked, let settings = screens["settings"], settings.editing, let window, ["menu", "dialog", "modal"].allSatisfy({ window.value($0) == .null }) {
+        if !gate.isLocked, let settings = screens["settings"], settings.editing, let window, ["menu", "dialog", "modal", "gallery"].allSatisfy({ window.value($0) == .null }) {
             settings.show(["query": ""])
             settings.key("escape", modifiers: 0)
             return true
@@ -121,6 +126,12 @@ final class ClientApp {
         made.mock = nil
         if made.size == nil { made.size = CGSize(width: 900, height: 640) }
         return made
+    }
+
+    func document(_ id: String) throws -> Document {
+        let options = try settings(id)
+        guard let file = options.screen else { throw Failure("no document \(id)") }
+        return try Screen.compiled(file, Prelude.cached(options.prelude))
     }
 
     func screen(_ id: String, background: String? = nil, state: [String: Value] = [:], backend: @escaping (LoomAppDataScope) -> (any LoomAppDataBackend)? = { _ in nil }, libraries: @escaping (LoomLibraries) -> Void) throws -> Screen {
@@ -168,7 +179,7 @@ final class ClientApp {
         art = nil
         wanted = nil
         gate.clear()
-        picked = nil
+        (picked, slid) = (nil, nil)
         levels.removeAll()
         toasting = nil
         window?.show(["stage": "loading", "notice": "", "chat": .null, "draft": "", "quote": .null, "forwarding": "", "sharing": "",
@@ -218,7 +229,7 @@ final class ClientApp {
     func cover(_ locked: Bool) {
         gate.set(locked: locked)
         if locked {
-            (picked, levels) = (nil, [])
+            (picked, slid, levels) = (nil, nil, [])
             unfold()
             window?.exit()
             proxies?.close()
@@ -298,6 +309,7 @@ final class ClientApp {
             done(arguments.first?.asString ?? "")
         case "menuPick": pick(arguments.first?.asInt ?? -1)
         case "menuClosed": pick(nil)
+        case "menuRow": if arguments.count > 2 { arguments[2].asDouble.map { slid?($0) } }
         case "reactionPick":
             let done = picked
             pick(nil)
@@ -335,13 +347,13 @@ final class ClientApp {
         ]])
     }
 
-    func choose(_ items: [Value], reactions: [Value] = [], _ done: @escaping (Value) -> Void) {
+    func choose(_ items: [Value], reactions: [Value] = [], slid: ((Double) -> Void)? = nil, _ done: @escaping (Value) -> Void) {
         guard !items.isEmpty || !reactions.isEmpty, !gate.isLocked else { return }
-        picked = done
+        (picked, self.slid) = (done, slid)
         levels = [items]
         let point = window?.pressedAt ?? .zero
         offer(reactions)
-        window?.show(["reactions": .list(reactions), "menuAt": ["x": .double(Double(point.x)), "y": .double(Double(point.y))]])
+        window?.show(["reactions": .list(reactions), "slide": .null, "menuAt": ["x": .double(Double(point.x)), "y": .double(Double(point.y))]])
         unfold()
     }
 
@@ -373,7 +385,7 @@ final class ClientApp {
             return unfold()
         }
         let done = picked
-        (picked, levels) = (nil, [])
+        (picked, slid, levels) = (nil, nil, [])
         place(nil, "reactions")
         window?.show(["reactions": []])
         unfold()

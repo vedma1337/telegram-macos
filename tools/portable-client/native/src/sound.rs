@@ -1,3 +1,4 @@
+use crate::stretch::Stretch;
 use cpal::{
     FromSample, OutputCallbackInfo, SampleFormat, SizedSample, Stream, StreamConfig,
     traits::{DeviceTrait, HostTrait, StreamTrait},
@@ -24,29 +25,45 @@ struct Track {
     channels: usize,
     samples: VecDeque<i16>,
     fraction: f64,
-    played: u64,
+    pushed: usize,
     delay: f64,
+    volume: f32,
+    stretch: Stretch,
+}
+
+fn mixed(line: &VecDeque<i16>, channels: usize, frame: usize, channel: usize, outputs: usize) -> f32 {
+    let sample = |channel: usize| line.get(frame * channels + channel).map_or(0., |v| f32::from(*v) / 32768.);
+    match (channels, outputs) {
+        (1, _) => sample(0),
+        (_, 1) => (sample(0) + sample(1)) / 2.,
+        _ if channel < channels => sample(channel),
+        _ => 0.,
+    }
 }
 
 impl Track {
     fn new(rate: u32, channels: usize) -> Self {
-        Track { state: OPENING, paused: false, rate, channels, samples: VecDeque::new(), fraction: 0., played: 0, delay: 0. }
+        Track { state: OPENING, paused: false, rate, channels, samples: VecDeque::new(), fraction: 0., pushed: 0, delay: 0., volume: 1., stretch: Stretch::new() }
     }
 
-    fn sample(&self, frame: usize, channel: usize) -> f32 {
-        self.samples.get(frame * self.channels + channel).map_or(0., |v| f32::from(*v) / 32768.)
+    fn push(&mut self, samples: impl IntoIterator<Item = i16>) {
+        let before = self.samples.len();
+        self.samples.extend(samples);
+        self.pushed += (self.samples.len() - before) / self.channels;
     }
 
-    fn mixed(&self, frame: usize, channel: usize, outputs: usize) -> f32 {
-        match (self.channels, outputs) {
-            (1, _) => self.sample(frame, 0),
-            (_, 1) => (self.sample(frame, 0) + self.sample(frame, 1)) / 2.,
-            _ if channel < self.channels => self.sample(frame, channel),
-            _ => 0.,
-        }
+    fn queued(&self) -> f64 {
+        self.stretch.owed(&self.samples, self.channels)
+    }
+
+    fn played(&self) -> f64 {
+        self.pushed as f64 - self.queued()
     }
 
     fn fill<T: SizedSample + FromSample<f32>>(&mut self, output: &mut [T], channels: usize, rate: u32) {
+        if self.stretch.is_active() || self.volume != 1. {
+            return self.fill_adjusted(output, channels, rate);
+        }
         if self.paused || self.samples.len() < self.channels {
             output.fill(T::from_sample(0.));
             return;
@@ -85,7 +102,7 @@ impl Track {
                 _ => {
                     for (consumed, frame) in output[..linear * channels].chunks_exact_mut(channels).enumerate() {
                         for (channel, value) in frame.iter_mut().enumerate() {
-                            *value = T::from_sample(self.mixed(consumed, channel, channels));
+                            *value = T::from_sample(mixed(&self.samples, self.channels, consumed, channel, channels));
                         }
                     }
                 }
@@ -93,7 +110,7 @@ impl Track {
             for (offset, frame) in output[linear * channels..take * channels].chunks_exact_mut(channels).enumerate() {
                 let consumed = linear + offset;
                 for (channel, value) in frame.iter_mut().enumerate() {
-                    *value = T::from_sample(self.mixed(consumed, channel, channels));
+                    *value = T::from_sample(mixed(&self.samples, self.channels, consumed, channel, channels));
                 }
             }
             if take * channels < output.len() {
@@ -101,7 +118,6 @@ impl Track {
             }
             if take > 0 {
                 self.samples.drain(..take * self.channels);
-                self.played += take as u64;
             }
             return;
         }
@@ -129,7 +145,7 @@ impl Track {
                 frame[1] = s;
             } else {
                 for (channel, value) in frame.iter_mut().enumerate() {
-                    let (from, to) = (self.mixed(consumed, channel, channels), self.mixed(consumed + 1, channel, channels));
+                    let (from, to) = (mixed(&self.samples, self.channels, consumed, channel, channels), mixed(&self.samples, self.channels, consumed + 1, channel, channels));
                     *value = T::from_sample(from + (to - from) * frac);
                 }
             }
@@ -140,7 +156,31 @@ impl Track {
         }
         if consumed > 0 {
             self.samples.drain(..consumed * self.channels);
-            self.played += consumed as u64;
+        }
+    }
+
+    fn fill_adjusted<T: SizedSample + FromSample<f32>>(&mut self, output: &mut [T], channels: usize, rate: u32) {
+        let step = f64::from(self.rate) / f64::from(rate);
+        for frame in output.chunks_mut(channels) {
+            let line = if self.paused {
+                None
+            } else if self.stretch.is_active() {
+                Some(self.stretch.line(&mut self.samples, self.channels, self.rate))
+            } else {
+                Some(&mut self.samples)
+            };
+            let Some(line) = line.filter(|line| line.len() >= self.channels) else {
+                frame.fill(T::from_sample(0.));
+                continue;
+            };
+            for (channel, value) in frame.iter_mut().enumerate() {
+                let (from, to) = (mixed(line, self.channels, 0, channel, channels), mixed(line, self.channels, 1, channel, channels));
+                *value = T::from_sample((from + (to - from) * self.fraction as f32) * self.volume);
+            }
+            self.fraction += step;
+            let whole = (self.fraction as usize).min(line.len() / self.channels);
+            self.fraction -= self.fraction.floor();
+            line.drain(..whole * self.channels);
         }
     }
 }
@@ -225,7 +265,7 @@ pub fn client_sound_push(samples: slice::Ref<'_, i16>) -> bool {
         if samples.len() % track.channels != 0 || track.samples.len() + samples.len() > limit {
             return false;
         }
-        track.samples.extend(samples.iter());
+        track.push(samples.iter().copied());
         true
     })
     .unwrap_or(false)
@@ -237,21 +277,32 @@ pub fn client_sound_pause(paused: bool) {
 }
 
 #[ffi_export]
+pub fn client_sound_adjust(speed: f64, volume: f32) {
+    if speed.is_finite() && volume.is_finite() {
+        with(|track| {
+            track.stretch.set(speed.clamp(0.25, 4.), &mut track.samples, track.channels);
+            track.volume = volume.clamp(0., 1.);
+        });
+    }
+}
+
+#[ffi_export]
 pub fn client_sound_clear() {
     with(|track| {
         track.samples.clear();
-        (track.fraction, track.played) = (0., 0);
+        track.stretch.clear();
+        (track.fraction, track.pushed) = (0., 0);
     });
 }
 
 #[ffi_export]
 pub fn client_sound_played() -> f64 {
-    with(|track| (track.played as f64 / f64::from(track.rate) - track.delay).max(0.)).unwrap_or(0.)
+    with(|track| (track.played() / f64::from(track.rate) - track.delay * track.stretch.speed).max(0.)).unwrap_or(0.)
 }
 
 #[ffi_export]
 pub fn client_sound_queued() -> f64 {
-    with(|track| (track.samples.len() / track.channels) as f64 / f64::from(track.rate)).unwrap_or(0.)
+    with(|track| track.queued() / f64::from(track.rate)).unwrap_or(0.)
 }
 
 #[ffi_export]
@@ -266,14 +317,14 @@ mod tests {
     #[test]
     fn resamples_and_counts_what_was_played() {
         let mut track = Track::new(24_000, 1);
-        track.samples.extend([0, 16_384, 0, -16_384, 0, 0]);
+        track.push([0, 16_384, 0, -16_384, 0, 0]);
         let mut output = [0f32; 16];
         track.fill(&mut output, 2, 48_000);
         assert_eq!(&output[..8], &[0., 0., 0.25, 0.25, 0.5, 0.5, 0.25, 0.25]);
-        assert_eq!((track.played, track.samples.len()), (4, 2));
+        assert_eq!((track.played(), track.samples.len()), (4., 2));
         track.paused = true;
         track.fill(&mut output, 2, 48_000);
-        assert_eq!((output, track.played), ([0.; 16], 4));
+        assert_eq!((output, track.played()), ([0.; 16], 4.));
     }
 
     #[test]
@@ -300,11 +351,26 @@ mod tests {
     #[test]
     fn stops_at_the_end_of_the_samples() {
         let mut track = Track::new(48_000, 2);
-        track.samples.extend([100; 6]);
+        track.push([100; 6]);
         let mut output = [1i16; 20];
         track.fill(&mut output, 2, 48_000);
-        assert_eq!((track.played, track.samples.len()), (3, 0));
+        assert_eq!((track.played(), track.samples.len()), (3., 0));
         assert_eq!(&output[6..], &[0; 14]);
+    }
+
+    #[test]
+    fn counts_source_time_and_applies_the_volume_at_another_speed() {
+        let mut track = Track::new(48_000, 1);
+        track.push([10_000; 48_000]);
+        track.stretch.set(2., &mut track.samples, 1);
+        track.volume = 0.5;
+        let mut output = [0f32; 12_000];
+        track.fill(&mut output, 1, 48_000);
+        assert!((track.played() - 24_000.).abs() < 2., "{}", track.played());
+        assert!(output.iter().all(|v| (v - 10_000. / 65_536.).abs() < 0.001));
+        let mut rest = [0f32; 24_000];
+        track.fill(&mut rest, 1, 48_000);
+        assert_eq!((track.played(), track.queued()), (48_000., 0.));
     }
 
     fn fill_reference<T: SizedSample + FromSample<f32>>(track: &mut Track, output: &mut [T], channels: usize, rate: u32) {
@@ -315,14 +381,13 @@ mod tests {
                 continue;
             }
             for (channel, value) in frame.iter_mut().enumerate() {
-                let (from, to) = (track.mixed(0, channel, channels), track.mixed(1, channel, channels));
+                let (from, to) = (mixed(&track.samples, track.channels, 0, channel, channels), mixed(&track.samples, track.channels, 1, channel, channels));
                 *value = T::from_sample(from + (to - from) * track.fraction as f32);
             }
             track.fraction += step;
             let whole = (track.fraction as usize).min(track.samples.len() / track.channels);
             track.fraction -= track.fraction.floor();
             track.samples.drain(..whole * track.channels);
-            track.played += whole as u64;
         }
     }
 
@@ -335,15 +400,15 @@ mod tests {
                     let mut slow = Track::new(src_rate, src_ch);
                     for i in 0..300 {
                         let sample = ((i * 971) % 60_000) as i32 - 30_000;
-                        fast.samples.push_back(sample as i16);
-                        slow.samples.push_back(sample as i16);
+                        fast.push([sample as i16]);
+                        slow.push([sample as i16]);
                     }
                     fast.samples.drain(..src_ch * 17);
                     slow.samples.drain(..src_ch * 17);
                     for i in 0..400 {
                         let sample = ((i * 523) % 60_000) as i32 - 30_000;
-                        fast.samples.push_back(sample as i16);
-                        slow.samples.push_back(sample as i16);
+                        fast.push([sample as i16]);
+                        slow.push([sample as i16]);
                     }
                     for chunk_frames in [64usize, 128, 256, 256] {
                         let mut out_fast = vec![9.0f32; chunk_frames * dst_ch];
@@ -351,7 +416,7 @@ mod tests {
                         fast.fill(&mut out_fast, dst_ch, dst_rate);
                         fill_reference(&mut slow, &mut out_slow, dst_ch, dst_rate);
                         assert_eq!(out_fast, out_slow, "src_ch={src_ch} dst_ch={dst_ch} {src_rate}->{dst_rate}");
-                        assert_eq!((fast.played, fast.samples.len(), fast.fraction.to_bits()), (slow.played, slow.samples.len(), slow.fraction.to_bits()));
+                        assert_eq!((fast.played(), fast.samples.len(), fast.fraction.to_bits()), (slow.played(), slow.samples.len(), slow.fraction.to_bits()));
                     }
                 }
             }
