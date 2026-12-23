@@ -41,6 +41,7 @@ final class ClientMain {
     private let avatars: ClientAvatars
     let media: ClientMedia
     let pages: ClientPages
+    private let settingsMenu: ClientSettingsMenu
     private(set) var chats: ClientChats?
     private var search: ClientSearch?
     private(set) var history: ClientHistory?
@@ -84,9 +85,10 @@ final class ClientMain {
         avatars = ClientAvatars(labels, pictures: pictures)
         media = ClientMedia(account, engine: engine, pictures: pictures)
         attachments = Attachments(account.postbox.mediaBox)
-        pages = ClientPages(app, account: ClientAccount(account, accounts: app.session.accounts, labels: labels, avatars: avatars, sample: app.sample, proxy: app.proxies?.summary ?? .single(.null), manager: app.session.manager), labels: labels, avatars: avatars)
+        pages = ClientPages(app, account: ClientAccount(account, accounts: app.session.accounts, labels: labels, avatars: avatars, sample: app.sample, proxy: app.proxies?.summary ?? .single(.null), passcode: ClientPasscode(app.lock, manager: app.session.manager), manager: app.session.manager), labels: labels, avatars: avatars)
         pages.account.registerSticker = { [media] in media.sticker($0) }
         pages.emoji = { [media] in media.draw($0, $1, $2, on: $3) || media.custom($0, $1, $2, on: $3) }
+        settingsMenu = ClientSettingsMenu(app, account: account, avatars: avatars, labels: labels)
         pages.chat = { [weak self] in self?.open($0) }
         pages.reveal = { [weak self] in self?.reveal($0) }
         pages.folder = { [weak self] id in
@@ -113,7 +115,10 @@ final class ClientMain {
             }))
         countries.set((engine.localization.getCountriesList(accountManager: app.session.manager, langCode: ClientLanguage.system.code)
             |> deliverOnMainQueue).start(next: { if !$0.isEmpty { ClientPhone.countries = $0 } }))
-        app.art = { [weak self] in self?.thumbnail($0, $1, $2) ?? false }
+        app.art = { [weak self] name, canvas, rect in
+            guard let self else { return false }
+            return self.thumbnail(name, canvas, rect) || self.avatars.draw(name, canvas, rect, on: self.app.window)
+        }
         app.window?.editors[ClientComposer.field] = composer
         offering.set((engine.stickers.availableReactions() |> deliverOnMainQueue).start(next: { [weak self] in self?.available = $0 }))
         app.place(chats.screen, "chats")
@@ -139,6 +144,14 @@ final class ClientMain {
         countries.dispose()
         answering.dispose()
         offering.dispose()
+    }
+
+    func showPasscode() { pages.section(screen: "settings.passcode_settings") }
+
+    func hide() {
+        history?.type(false)
+        media.stop()
+        pages.hide()
     }
 
     private var place: PeerAndThreadId? { history?.place }
@@ -542,6 +555,11 @@ final class ClientMain {
         case "chatMute": if let place { let _ = engine.peers.togglePeerMuted(peerId: place.peerId, threadId: place.threadId).start() }
         case "chatTopics": if let peerId { header.topics == .chat ? open(PeerAndThreadId(peerId: peerId, threadId: nil)) : chats?.enter(.forum(peerId)) }
         case "placeBack": chats?.back()
+        case "settingsMenu":
+            settingsMenu.show { [weak self] in
+                self?.pages.showSettings()
+                self?.showPasscode()
+            }
         default: return pages.handle(name)
         }
         return true

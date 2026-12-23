@@ -4,6 +4,7 @@ meta background = "card"
 import text
 
 state stage = "loading"
+state locked = false
 state chat = nil
 state newest = nil
 state draft = ""
@@ -64,6 +65,8 @@ func leaveSearch() {
 on escape() {
     if dialog != nil {
         emit("answered", "cancel")
+    } else if locked {
+        emit("escapeUnused")
     } else if menu != nil {
         emit("menuClosed")
     } else if modal != nil {
@@ -161,7 +164,9 @@ component DialogButton(title, primary = false, destructive = false, enabled = tr
 }
 
 ZStack(alignment: .topLeading) {
-    if stage == "auth" {
+    if locked {
+        Media("screen:lock").fillWidth().fillHeight().id("lock")
+    } else if stage == "auth" {
         Media("screen:auth").fillWidth().fillHeight().id("auth")
     } else if stage == "main" {
         HStack(spacing: 0) {
@@ -220,6 +225,7 @@ ZStack(alignment: .topLeading) {
                             Icon(name: "theme:Icon_TabSettings:grayIcon").frame(width: 32, height: 32)
                         }.frame(width: 32, height: 32).cornerRadius(16).hoverColor("track").accessibility(l10n("VoiceOver.Common.Settings"), role: "button").id("settings-open")
                             .onTap { emit("settings") }
+                            .onMenu { emit("settingsMenu") }
                     }
                 }.padding(h: 10).frame(height: 50).fillWidth().id("top")
                 if folders && !searching { Media("screen:folders").frame(height: 40).fillWidth().id("folders") }
@@ -347,12 +353,12 @@ ZStack(alignment: .topLeading) {
             }
         }.fillWidth().fillHeight()
     }
-    if toast != "" {
+    if toast != "" && !locked {
         VStack(alignment: .center) {
             Toast(title: "", text: toast).id("toast")
         }.padding(leading: 301, bottom: 72 + (chat != nil && keyboard != nil && keyboard.shown ? keyboardHeight() + 10 : 0)).justify(.end).fillWidth().fillHeight().disabled(true)
     }
-    if modal != nil {
+    if modal != nil && !locked {
         ZStack {
             Rect().fill("#00000055").fillWidth().fillHeight().id("modal-outside").onTap { emit("modalClosed") }
             VStack(spacing: 0) {
@@ -370,7 +376,7 @@ ZStack(alignment: .topLeading) {
             }.frame(width: modal.width ?? 440, height: min(modal.height ?? 560, viewport.height - 40)).background("listBackground").cornerRadius(16).clip().id("modal")
         }.fillWidth().fillHeight()
     }
-    if menu != nil {
+    if menu != nil && !locked {
         ZStack(alignment: .topLeading) {
             Rect().fill(.clear).fillWidth().fillHeight().id("menu-outside").onTap { emit("menuClosed") }
             if count(reactions) > 0 {

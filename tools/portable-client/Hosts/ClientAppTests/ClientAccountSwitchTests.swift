@@ -56,6 +56,21 @@ final class ClientAccountSwitchTests: XCTestCase {
         checkEmptyComposer()
     }
 
+    func testTheMenuOfTheSettingsIconSwitchesAccounts() throws {
+        let sample = try SampleApp(self), first = sample.account.id
+        try addAccount(sample)
+        let window = try XCTUnwrap(sample.app.window)
+        try sample.tap("settings-open", button: 1)
+        try sample.settle("menu") { sample.shows("menu") }
+        let items = window.value("menu").asList?.compactMap(\.fields) ?? []
+        XCTAssertEqual(items.count, 5)
+        XCTAssertEqual(items.first?["id"], ["account", .string(String(first.int64))])
+        XCTAssertEqual(items.first?["image"], .string("mainMenuAccount:13:\(first.int64)"))
+        XCTAssertEqual(items.dropFirst().first?["separator"], true)
+        try sample.pick(try XCTUnwrap(items.first?["title"]?.asString))
+        XCTAssertNotNil(self.first(sample.app.session.activeAccounts) { $0.primary?.id == first })
+    }
+
     func testAccountMenuAndExceptionMenuStaySeparate() throws {
         let sample = try SampleApp(self)
         try addAccount(sample)

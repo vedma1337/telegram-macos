@@ -1,4 +1,5 @@
 import CLoomHost
+import ClientSecurity
 import ClientSession
 import Foundation
 import LoomCore
@@ -13,7 +14,8 @@ final class ClientApp {
 
     let strings: Environment
     let events: ClientEvents
-    let session: ClientSession
+    private(set) var session: ClientSession!
+    private(set) var lock: ClientLock!
     let presence: ClientPresence
     var sample: Bool { options.sample }
     var isWalking: Bool { options.walk > 0 }
@@ -27,7 +29,7 @@ final class ClientApp {
     private var walk: ClientWalk?
     private(set) var proxies: ClientProxies?
     var art: ((String, Canvas, CGRect) -> Bool)?
-    private var dialogs: [(ClientDialog, (String) -> Void)] = []
+    private let gate = ClientGate<ClientDialog>()
     private var levels: [[Value]] = []
     private var picked: ((Value) -> Void)?
     private var escaped = false
@@ -43,8 +45,6 @@ final class ClientApp {
         folder = try options.documents ?? Self.find()
         strings = try Environment(folder.deletingLastPathComponent().appendingPathComponent("assets/Localizable.strings"))
         events = try ClientEvents(strings, folder: folder)
-        session = try ClientSession(root: options.root, testing: !options.production, version: Self.version, device: "Portable client", online: !options.sample,
-                                    present: options.sample ? nil : self.presence.changes, secrets: options.sample ? nil : ClientServices.secrets)
         let theme = ClientTheme(explicit: options.rest.contains("--theme") ? try settings("client.window").resolvedTheme(mockTheme: nil) : nil, application: Platform.current.application) {
             Screen.theme = $0
             loom_host_redraw()
@@ -52,7 +52,7 @@ final class ClientApp {
         Screen.theme = theme.name
         self.theme = theme
         let window = try screen("client.window", libraries: { _ in })
-        window.embedded = { [weak self] in $0.hasPrefix("screen:") ? self?.screens[String($0.dropFirst(7))] : nil }
+        window.embedded = { [weak self] in $0 == "screen:lock" ? self?.lock.screen : $0.hasPrefix("screen:") ? self?.screens[String($0.dropFirst(7))] : nil }
         window.emitted = { [weak self] name, arguments in self?.handle(name, arguments) ?? false }
         window.draw { [weak self] in self?.art?($0, $1, $2) ?? false }
         window.settled = { [weak self] in
@@ -60,8 +60,10 @@ final class ClientApp {
             return false
         }
         self.window = window
+        lock = try ClientLock(self, vault: ClientVault(root: options.root, secrets: options.sample ? nil : ClientServices.secrets, warn: { Logger.shared.log("Client", $0) }))
+        if !lock.hasPasscode { try open() }
         Desktop.back = { [weak self] in self?.escape() ?? false }
-        Desktop.taken = { [weak self] in self?.scroll($0) ?? false }
+        Desktop.taken = { [weak self] in ($0 == "command-l" ? self?.lockByShortcut() : self?.scroll($0)) ?? false }
     }
 
     private func placeFocus() {
@@ -76,15 +78,21 @@ final class ClientApp {
 
     private var isEditing: Bool { window?.editing == true || screens.values.contains(where: \.editing) }
 
+    private func lockByShortcut() -> Bool {
+        guard !gate.isLocked, let main else { return true }
+        lock.hasPasscode ? lock.lock() : main.showPasscode()
+        return true
+    }
+
     private func scroll(_ name: String) -> Bool {
-        guard ["pageup", "pagedown"].contains(name), let window, let history = screens["history"], !screens.values.contains(where: \.editing) else { return false }
+        guard !gate.isLocked, ["pageup", "pagedown"].contains(name), let window, let history = screens["history"], !screens.values.contains(where: \.editing) else { return false }
         guard !window.value("finding").isTruthy, ["page", "menu", "dialog", "modal"].allSatisfy({ window.value($0) == .null }) else { return false }
         history.key(name, modifiers: 0)
         return true
     }
 
     private func escape() -> Bool {
-        if let settings = screens["settings"], settings.editing, let window, ["menu", "dialog", "modal"].allSatisfy({ window.value($0) == .null }) {
+        if !gate.isLocked, let settings = screens["settings"], settings.editing, let window, ["menu", "dialog", "modal"].allSatisfy({ window.value($0) == .null }) {
             settings.show(["query": ""])
             settings.key("escape", modifiers: 0)
             return true
@@ -126,7 +134,14 @@ final class ClientApp {
         return made
     }
 
+    private func open() throws {
+        session = try ClientSession(vault: lock.vault, testing: !options.production, version: Self.version, device: "Portable client", online: !options.sample,
+                                    present: options.sample ? nil : presence.changes, locked: lock.locked.get())
+        lock.attach(session.manager)
+    }
+
     func start() {
+        guard let session else { return lock.lock() }
         state.set((session.state.get() |> deliverOnMainQueue).start(next: { [weak self] in self?.apply($0) }))
         session.start()
         options.links.forEach(visit)
@@ -149,13 +164,14 @@ final class ClientApp {
         main = nil
         art = nil
         wanted = nil
-        dialogs.removeAll()
+        gate.clear()
         picked = nil
         levels.removeAll()
         toasting = nil
         window?.show(["stage": "loading", "notice": "", "chat": .null, "draft": "", "quote": .null, "forwarding": "", "sharing": "",
                       "attached": [], "attachedLast": "", "folders": false, "contacts": .null, "place": .null,
-                      "settings": false, "page": .null, "modal": .null, "searching": false, "search": "", "dialog": .null, "menu": .null, "reactions": [], "keyboard": .null, "toast": ""])
+                      "settings": false, "page": .null, "modal": .null, "searching": false, "search": "", "menu": .null, "reactions": [], "keyboard": .null, "toast": ""])
+        present()
     }
 
     private func apply(_ state: ClientSession.State) {
@@ -185,19 +201,65 @@ final class ClientApp {
                 if isWalking { walk = ClientWalk(made, count: options.walk) }
             }
         } catch {
-            Log.warn("\(error)")
-            window?.show(["stage": "loading", "notice": .string("\(error)")])
+            fail(error)
         }
-        let routes = waiting
-        waiting = []
-        routes.forEach(follow)
+        followWaiting()
         loom_host_redraw()
+    }
+
+    private func fail(_ error: Error) {
+        Log.warn("\(error)")
+        window?.show(["stage": "loading", "notice": .string("\(error)")])
+    }
+
+    func cover(_ locked: Bool) {
+        gate.set(locked: locked)
+        if locked {
+            (picked, levels) = (nil, [])
+            unfold()
+            window?.exit()
+            proxies?.close()
+            main?.hide()
+        }
+        present()
+        window?.show(["locked": .bool(locked)])
+        guard !locked else { return }
+        guard session == nil else { return followWaiting() }
+        do {
+            try open()
+            start()
+        } catch {
+            fail(error)
+        }
+    }
+
+    func leave() {
+        guard let session else { return restart() }
+        let _ = (session.logoutAll() |> timeout(5, queue: .mainQueue(), alternate: .single(())) |> take(1) |> deliverOnMainQueue).start(next: { [weak self] in self?.restart() })
+    }
+
+    private func restart() {
+        if !options.rest.contains("--shot") {
+            ClientInstance.release()
+            let next = Process()
+            next.executableURL = Bundle.main.executableURL
+            next.arguments = Array(CommandLine.arguments.dropFirst())
+            try? next.run()
+        }
+        exit(0)
     }
 
     func visit(_ link: String) { follow(ClientRoute(link)) }
 
+    private func followWaiting() {
+        let routes = waiting
+        waiting = []
+        routes.forEach(follow)
+    }
+
     private func follow(_ route: ClientRoute) {
         switch route {
+        case _ where gate.isLocked: waiting.append(route)
         case let .web(url): if !Platform.current.workspace.open(url) { loom_host_open_url(url.absoluteString) }
         case _ where proxies == nil: waiting.append(route)
         case let .proxy(server): proxies?.offer(server)
@@ -228,8 +290,7 @@ final class ClientApp {
     private func handle(_ name: String, _ arguments: [Value]) -> Bool {
         switch name {
         case "answered":
-            guard !dialogs.isEmpty else { return true }
-            let done = dialogs.removeFirst().1
+            guard let done = gate.next() else { return true }
             present()
             done(arguments.first?.asString ?? "")
         case "menuPick": pick(arguments.first?.asInt ?? -1)
@@ -239,7 +300,7 @@ final class ClientApp {
             pick(nil)
             done?(["react", arguments.first ?? .null])
         case "escapeUnused": escaped = false
-        default: return proxies?.handle(name) == true || main?.handle(name, arguments) == true
+        default: return !gate.isLocked && (proxies?.handle(name) == true || main?.handle(name, arguments) == true)
         }
         return true
     }
@@ -254,13 +315,13 @@ final class ClientApp {
         loom_host_redraw()
     }
 
-    func ask(_ dialog: ClientDialog, _ done: @escaping (String) -> Void) {
-        dialogs.append((dialog, done))
-        if dialogs.count == 1 { present() }
+    func ask(_ dialog: ClientDialog, by owner: ClientGate<ClientDialog>.Owner = .account, _ done: @escaping (String) -> Void) {
+        gate.ask(dialog, by: owner, done)
+        present()
     }
 
     private func present() {
-        guard let dialog = dialogs.first?.0 else {
+        guard let dialog = gate.question else {
             window?.show(["dialog": .null])
             return
         }
@@ -272,7 +333,7 @@ final class ClientApp {
     }
 
     func choose(_ items: [Value], reactions: [Value] = [], _ done: @escaping (Value) -> Void) {
-        guard !items.isEmpty || !reactions.isEmpty else { return }
+        guard !items.isEmpty || !reactions.isEmpty, !gate.isLocked else { return }
         picked = done
         levels = [items]
         let point = window?.pressedAt ?? .zero

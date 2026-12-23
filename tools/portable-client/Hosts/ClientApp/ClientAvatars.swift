@@ -6,6 +6,7 @@ import TelegramCore
 
 final class ClientAvatars {
     static let saved = "chatList:saved"
+    private static let menuAccount = "mainMenuAccount:13:"
     private static let colorNames = ["Red", "Orange", "Violet", "Green", "Cyan", "Blue", "Pink"]
 
     private static let categories: [Int64: (icon: String, color: Int)] = [1 << 0: ("PrivateChats", 5), 1 << 1: ("NonContacts", 1), 1 << 2: ("LargeGroups", 2), 1 << 3: ("Channels", 0), 1 << 4: ("Bots", 6),
@@ -50,7 +51,7 @@ final class ClientAvatars {
             if let screen { draw(mark, isSelected, canvas, rect, on: screen) }
             return true
         }
-        let key = name.components(separatedBy: ":letters:")[0]
+        let key = name.hasPrefix(Self.menuAccount) ? "account-avatar:" + name.dropFirst(Self.menuAccount.count) : name.components(separatedBy: ":letters:")[0]
         guard let peer = accounts[key]?.peer ?? peers[key] else { return false }
         if peer.id.namespace == Namespaces.Peer.Empty { return drawCategory(peer.id, canvas, rect, on: screen) }
         if let photo = photo(peer, pictures: accounts[key]?.pictures ?? pictures, edge: Double(rect.width) * Screen.scale) {

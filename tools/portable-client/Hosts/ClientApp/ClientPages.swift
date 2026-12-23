@@ -8,13 +8,14 @@ import TelegramCore
 
 final class ClientPages {
     private static let known: Set<String> = ["settings.privacy", "settings.privacy.selective", "settings.privacy.messages", "settings.autoremove", "settings.archive", "settings.sessions", "sessions.websites", "settings.blocked", "settings.notifications", "settings.reactionnotifications", "settings.notificationcategory",
-                                             "settings.notificationsound", "settings.litemode", "settings.language", "stickers.installed", "stickers.archived", "stickers.featured", "stickers.customEmoji", ClientFolderSettings.list]
+                                             "settings.notificationsound", "settings.litemode", "settings.passcode_settings", "settings.language", "stickers.installed", "stickers.archived", "stickers.featured", "stickers.customEmoji", ClientFolderSettings.list]
     private static let sheets: [String: (button: String, destructive: Bool)] = ["contacts.add": ("Modal.Create", false), "sessions.session": ("Modal.OK", false), "settings.notificationexception": ("Modal.Done", false), "settings.privacy.payment": ("PrivacySettings.Desktop.Clear", true), "settings.privacy.messages.price": ("Modal.OK", false), "settings.logout": ("LogoutOptions.LogOut", true), "settings.about": ("", false)]
     private static let offered: [String: Set<String>] = [
         "settings.root": ["addAccount", "headerLogout"],
         ClientFolderSettings.list: ["edit", "addChats", "share", "delete"],
         "settings.notificationcategory": ["mute1h", "mute8h", "mute3d", "muteForever", "unmute", "previews", "storyOn", "storyOff", "sender", "sound", "remove"],
     ]
+    static let passcode = "settings.passcode"
     private static let sections = ["privacy": "settings.privacy", "sessions": "settings.sessions", "notifications": "settings.notifications", "filters": ClientFolderSettings.list, "power": "settings.litemode", "language": "settings.language", "stickers": "stickers.installed"]
 
     let destination = Promise<Value>(.null)
@@ -37,6 +38,7 @@ final class ClientPages {
         var peer: PeerId?
         var facts: ClientProfile?
         var title = ""
+        var done: String?
         var focus: [String] = []
     }
 
@@ -105,18 +107,19 @@ final class ClientPages {
     }
 
     func open(_ id: String, _ state: [String: Value] = [:]) {
+        if id == Self.passcode { return openPasscode(state) }
         guard Self.known.contains(id), id != "settings.notificationsound" || state["target"] != nil else { return unavailable() }
         if let screen = make(id, state) { push(Page(id: id, screen: screen)) }
     }
 
-    func push(_ id: String, _ state: [String: Value], title: String, focus: [String] = [], backend: (any LoomAppDataBackend)? = nil, _ published: @escaping (Value, Screen?) -> Void) {
+    func push(_ id: String, _ state: [String: Value], title: String, done: String? = nil, focus: [String] = [], backend: (any LoomAppDataBackend)? = nil, _ published: @escaping (Value, Screen?) -> Void = { _, _ in }) {
         let screen = make(id, state, backend: backend) { libraries in libraries.implementAction("ui.publish") { arguments, call in published(arguments.first ?? .null, call.origin as? Screen) } }
         guard let screen else { return }
         screen.emitted = { [weak self] name, _ in
             if name == "submit" { self?.act() }
             return name == "submit"
         }
-        push(Page(id: id, screen: screen, title: title, focus: focus))
+        push(Page(id: id, screen: screen, title: title, done: done, focus: focus))
     }
 
     private func push(_ page: Page) {
@@ -162,6 +165,19 @@ final class ClientPages {
     }
 
     func close(_ screen: Screen?) { if let screen, stack.last?.screen === screen { back() } }
+
+    func hide() {
+        closeModals()
+        leave(ClientTwoStep.Step.family)
+        if stack.last?.id == Self.passcode { back() }
+    }
+
+    func closeModals() {
+        let cancelled = modals.map(\.cancelled)
+        modals.removeAll()
+        placeModal()
+        cancelled.forEach { $0() }
+    }
 
     func closeModal() {
         let cancelled = modals.popLast()?.cancelled
@@ -227,7 +243,7 @@ final class ClientPages {
 
     private var action: (title: String, enabled: Bool, loading: Bool, id: Value?)? {
         let own = stack.last?.screen.value("bar") ?? .null, bar = own == .null ? stack.last?.screen.value("doneBar") : own, button = bar?.asList?.first?.fields
-        guard let item = button ?? bar?.fields, let title = item["title"]?.asString, item["hidden"]?.isTruthy != true else { return nil }
+        guard let item = button ?? bar?.fields, let title = item["title"]?.asString ?? stack.last?.done, item["hidden"]?.isTruthy != true else { return nil }
         return (labels.text(title), item["enabled"]?.isTruthy != false, item["loading"]?.isTruthy == true, button?["id"])
     }
 
@@ -313,7 +329,8 @@ final class ClientPages {
         libraries.implementAction("navigate.chat") { [weak self] arguments, _ in if let id = Int64(text(arguments)) { self?.chat(PeerId(id)) } }
         libraries.implementAction("navigate.back") { [weak self] _, _ in self?.back() }
         libraries.implementAction("navigate.peer") { [weak self] arguments, _ in if let id = Int64(text(arguments)) { self?.profile(PeerId(id)) } }
-        for name in ["navigate.storage", "navigate.passcode", "navigate.changePhone", "navigate.premium"] { libraries.implementAction(name) { [weak self] _, _ in self?.unavailable() } }
+        for name in ["navigate.storage", "navigate.changePhone", "navigate.premium"] { libraries.implementAction(name) { [weak self] _, _ in self?.unavailable() } }
+        libraries.implementAction("navigate.passcode") { [weak self] _, _ in self?.section(screen: "settings.passcode_settings") }
         libraries.implementAction("navigate.faq") { [weak self] _, _ in self?.help("faq") }
         libraries.implementAction("navigate.support") { [weak self] _, _ in self?.help("support") }
         libraries.implementSource("peers.get") { [weak self] arguments, _, emit in
