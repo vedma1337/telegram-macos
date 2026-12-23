@@ -45,6 +45,7 @@ final class ClientMain {
     private(set) var chats: ClientChats?
     private var search: ClientSearch?
     private(set) var history: ClientHistory?
+    private(set) var alerts: ClientAlerts?
     private var header = ClientChatHeader()
     private var drafts: [PeerAndThreadId: Draft] = [:]
     private var later: [PeerAndThreadId: Draft] = [:]
@@ -124,6 +125,10 @@ final class ClientMain {
         app.place(chats.screen, "chats")
         app.show(["stage": "main"])
         if app.sample { ClientSample.arrange(engine) }
+        alerts = ClientAlerts(account, engine: engine, manager: app.session.manager, labels: labels, locked: app.lock.locked.get(), chat: { [weak self] in self?.pages.isEmpty == true ? self?.place : nil }) { [weak self] peer, message in
+            self?.pages.closeModals()
+            self?.open(peer, message: message)
+        }
     }
 
     deinit {

@@ -1,0 +1,17 @@
+import CLoomHost
+import PlatformServices
+
+struct ClientWindow {
+    static let host = ClientWindow(isActive: { loom_host_active() }, activate: { loom_host_activate() })
+    static var shown: ClientWindow?
+
+    let isActive: () -> Bool
+    let activate: () -> Void
+
+    static var isFocused: Bool { shown?.isActive() ?? Platform.current.application.isActive }
+
+    static func bringForward() {
+        Platform.current.application.activate(ignoringOtherApps: true)
+        shown?.activate()
+    }
+}

@@ -94,15 +94,20 @@ APP = {
     **{f"Invites/{name}.swift": PACKAGES / f"TelegramCoreBackend/Sources/TelegramCoreBackend/{name}.swift" for name in ("LoomAppDataInviteLinkStore", "LoomAppDataInviteRecords")},
     **{f"Folders/{name}.swift": PACKAGES / f"InAppSettings/Sources/InAppSettings/{name}.swift" for name in ("ApplicationSpecificPreferencesKeys", "ChatListFoldersSettings")},
     "Folders/FolderIcons.swift": PACKAGES / "LocalAnimations/Sources/LocalAnimations/FolderIcons.swift",
+    **{f"Alerts/{name}.swift": PACKAGES / f"FeatureScreensUI/Sources/FeatureScreensUI/NotificationsCore/{name}.swift" for name in ("NotificationPayload", "NotificationPresentation")},
+    "Alerts/MessageCoreTypes.swift": PACKAGES / "ChatModeTypes/Sources/ChatModeTypes/MessageUtils/MessageCoreTypes.swift",
+    "Alerts/PasscodeLockState.swift": PACKAGES / "FeatureScreensUI/Sources/FeatureScreensUI/Portable/PasscodeLockState.swift",
+    "Alerts/RepliesPeerIds.swift": PACKAGES / "TelegramUtils/Sources/RepliesPeerIds/RepliesPeerIds.swift",
+    "Alerts/WellKnownPeerIds.swift": PACKAGES / "TelegramUtils/Sources/TelegramUtils/WellKnownPeerIds.swift",
     "Folders/ChatListFilterBadgeCounts.swift": PACKAGES / "InAppSettings/Sources/InAppSettings/ChatListFilterBadgeCounts.swift",
     "Folders/ChatListFilterMatching.swift": PACKAGES / "TelegramUtils/Sources/TelegramUtils/ChatListFilterMatching.swift",
     **{f"Emoji/{name}.swift": PACKAGES / f"EntertainmentUI/Sources/EntertainmentUI/{name}.swift" for name in ("EmojiesItemStore", "EmojiesPack")},
     "TonAmountFormat.swift": PACKAGES / "CurrencyFormat/Sources/CurrencyFormat/TonAmountFormat.swift",
     **{f"{name}.swift": PACKAGES / f"FoundationUtils/Sources/FoundationUtils/{name}.swift" for name in ("DateAndTextExtensions", "LoginCodes")},
-    **{f"Account/{name}.swift": PACKAGES / f"InAppSettings/Sources/InAppSettings/{name}.swift" for name in ("InAppNotificationSettings", "PasscodeSettings")},
+    **{f"Account/{name}.swift": PACKAGES / f"InAppSettings/Sources/InAppSettings/{name}.swift" for name in ("InAppNotificationSettings", "PasscodeSettings", "RenderedTotalUnreadCount")},
     "Account/PasscodeStrengthEstimate.swift": PACKAGES / "FeatureScreensUI/Sources/FeatureScreensUI/Portable/PasscodeStrengthEstimate.swift",
 }
-APP_IMPORTS = re.compile(r"^import (?:AuthenticationServices|FoundationUtils|InAppSettings|InputDataUI|Localization|Strings|TelegramHelpers|TelegramUtils|ThemeSettings)\n", re.M)
+APP_IMPORTS = re.compile(r"^import (?:AuthenticationServices|ChatModeTypes|FoundationUtils|InAppSettings|InputDataUI|Localization|RepliesPeerIds|Strings|TelegramHelpers|TelegramUtils|ThemeSettings)\n", re.M)
 
 AUTH = "packages/AuthUI/Sources/AuthUI/Loom"
 LINKED = files.links(REPO, REPO) | files.links(IOS, IOS) if sys.platform == "win32" else frozenset()
