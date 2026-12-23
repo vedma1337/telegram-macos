@@ -1,0 +1,150 @@
+name: Portable client on Linux
+
+# Runs untrusted pull request code: hosted runner, no secrets, read-only token,
+# no persisted credentials. Pull requests read the build cache and only loom writes
+# it. tools/portable-client/test_workflow.py checks that the paths cover the sources
+# stage.py copies.
+on:
+  pull_request:
+    branches: [loom]
+    paths: &paths
+      - 'packages/ApiCredentials/Sources/**'
+      - 'packages/AuthUI/Sources/AuthUI/Loom/*.loom'
+      - 'packages/ChannelSettingsUI/Sources/ChannelSettingsUI/Loom/*.loom'
+      - 'packages/ChatCompactRows/Sources/ChatCompactRows/Loom/*.loom'
+      - 'packages/ChatCore/Sources/AlbumGeometry/**'
+      - 'packages/ChatListUI/Sources/ChatListUI/Loom/*.loom'
+      - 'packages/ChatMessageContent/Sources/ChatMessageContent/Loom/*.loom'
+      - 'packages/ChatUI/Sources/ChatUI/ChatPhotoBatchWriter.swift'
+      - 'packages/ChatUI/Sources/ChatUI/Loom/*.loom'
+      - 'packages/CurrencyFormat/Sources/CurrencyFormat/Resources/currencies.json'
+      - 'packages/CurrencyFormat/Sources/CurrencyFormat/TonAmountFormat.swift'
+      - 'packages/FeatureScreensUI/Sources/FeatureScreensUI/Loom/*.loom'
+      - 'packages/FoundationUtils/Sources/FoundationUtils/DateAndTextExtensions.swift'
+      - 'packages/FoundationUtils/Sources/FoundationUtils/LoginCodes.swift'
+      - 'packages/FoundationUtils/Sources/FoundationUtils/PercentCounter.swift'
+      - 'packages/ImageDecodePortable/**'
+      - 'packages/InAppSettings/Sources/InAppSettings/ApplicationSpecificPreferencesKeys.swift'
+      - 'packages/InAppSettings/Sources/InAppSettings/AutoplayPreferences.swift'
+      - 'packages/InAppSettings/Sources/InAppSettings/ChatListFilterBadgeCounts.swift'
+      - 'packages/InAppSettings/Sources/InAppSettings/ChatListFoldersSettings.swift'
+      - 'packages/InAppSettings/Sources/InAppSettings/StickerSettings.swift'
+      - 'packages/InAppSettings/Sources/InAppSettings/UnauthorizedConfiguration.swift'
+      - 'packages/InputDataUI/Sources/InputDataUI/Loom/*.loom'
+      - 'packages/InputView/Sources/InputView/ChatTextInputFormat.swift'
+      - 'packages/InputView/Sources/InputView/ChatTextInputState.swift'
+      - 'packages/InputView/Sources/InputView/ChatTextInputValues.swift'
+      - 'packages/InputView/Sources/InputView/ComposerMarkdownScanner.swift'
+      - 'packages/InputView/Sources/InputView/Portable/DateExtraction.swift'
+      - 'packages/InputView/Sources/InputView/Portable/TextInputAttributes.swift'
+      - 'packages/InputView/Sources/InputView/UpdatedChatTextInputState.swift'
+      - 'packages/InviteLinksUI/Sources/InviteLinksUI/Loom/*.loom'
+      - 'packages/LocalAnimations/Sources/LocalAnimations/FolderIcons.swift'
+      - 'packages/LoomTelegram/Sources/LoomTelegram/Resources/**'
+      - 'packages/LoomTelegramAPI/**'
+      - 'packages/OnDeviceSpeech/Sources/OnDeviceSpeech/Translate/TextLanguageDetector.swift'
+      - 'packages/OnDeviceSpeech/Sources/OnDeviceSpeech/Translate/Translate.swift'
+      - 'packages/PeerInfoUI/Sources/PeerInfoUI/Loom/*.loom'
+      - 'packages/PeerMediaUI/Sources/PeerMediaUI/Loom/*.loom'
+      - 'packages/PlatformIsolation/**'
+      - 'packages/PlatformServices/**'
+      - 'packages/SettingsUI/Sources/SettingsUI/Loom/*.loom'
+      - 'packages/Strings/Sources/**'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomAppDataAuth.swift'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomAppDataFolders.swift'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomAppDataFolderSharing.swift'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomAppDataInviteLinkStore.swift'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomAppDataInviteRecords.swift'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomAppDataSessions.swift'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomAppDataStickerRecords.swift'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomPasswordFlow.swift'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomTelegramReadVisibility.swift'
+      - 'packages/TelegramCoreBackend/Sources/TelegramCoreBackend/TelegramEngine*LoomStickers.swift'
+      - 'packages/TelegramLinks/**'
+      - 'packages/TelegramTheme/Sources/TelegramTheme/GradientDrawing.swift'
+      - 'packages/TelegramTheme/Sources/ThemeInk/Loom/*.loom'
+      - 'packages/TelegramUtils/Sources/TelegramUtils/ChatListFilterMatching.swift'
+      - '.github/workflows/portable-client-linux.yml'
+      - 'Telegram-Mac/packages-integration/hooks/LoomUIContextExtensions.swift'
+      - 'tools/loom-bindings'
+      - 'tools/loom_app_data.py'
+      - 'tools/portable-client/**'
+  push:
+    branches: [loom]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portable-client-linux-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the scripts
+        run: python3 -B -m unittest discover -s tools/portable-client -p 'test_*.py'
+      - name: Linux packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential pkg-config libasound2-dev libfontconfig-dev libwayland-dev libx11-xcb-dev libxcb-randr0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev mesa-vulkan-drivers
+      - name: Public sources
+        run: |
+          git config submodule.packages/Loom.url https://github.com/TelegramMessenger/Loom.git
+          git submodule update --init -- packages/Loom
+          git clone --filter=blob:none --single-branch --branch loom-macos-pin https://github.com/TelegramMessenger/Telegram-iOS.git submodules/telegram-ios
+          git -C submodules/telegram-ios submodule update --init -- third-party/mtproto-engine third-party/libvpx/libvpx
+      - name: Cache key
+        id: key
+        run: echo "tools=$ImageOS-$(swiftc --version 2>/dev/null | grep -o 'Swift version [0-9.]*' | cut -d ' ' -f 3)-$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - name: Restore the build folders
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: &folders |
+            ~/client/tree
+            ~/client/cache
+            !~/client/cache/lean-*
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: &key portable-client-${{ steps.key.outputs.tools }}-${{ hashFiles('tools/portable-client/stage.py', 'tools/portable-client/Package.swift', 'tools/portable-client/**/Cargo.lock') }}
+          restore-keys: portable-client-${{ steps.key.outputs.tools }}-
+      - name: Stage the tree
+        run: python3 -B tools/portable-client/stage.py ~/client
+      - name: Build
+        working-directory: /home/runner/client/tree
+        run: |
+          cargo build --release --manifest-path native/Cargo.toml
+          cargo build --release --lib --manifest-path host/media/Cargo.toml
+          cargo build --release --lib --manifest-path playback/Cargo.toml
+          (cd host/gpui && cargo rustc --locked --release --lib --crate-type cdylib --features capture)
+          {
+            echo "CLIENT_NATIVE_LIBRARY=$PWD/native/target/release"
+            echo "LOOM_HOST_LIBRARY=$PWD/host/gpui/target/release"
+            echo "CLIENT_MEDIA_LIBRARY=$PWD/host/media/target/release"
+            echo "CLIENT_PLAYBACK_LIBRARY=$PWD/playback/target/release"
+          } >> "$GITHUB_ENV"
+      - name: Build the client and its tests
+        working-directory: /home/runner/client/tree
+        run: swift build --build-tests
+      - name: Test
+        working-directory: /home/runner/client/tree
+        run: swift test --skip-build
+      - name: Package and smoke test
+        working-directory: /home/runner/client/tree
+        run: python3 -B package.py ~/client/Telegram-linux-x64 --smoke
+      - name: Sizes
+        if: always()
+        run: df -h /; du -sh ~/client/* ~/client/tree/.build ~/client/tree/*/target ~/client/tree/*/*/target ~/.cargo || true
+      - name: Save the build folders
+        if: github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *folders
+          key: *key
