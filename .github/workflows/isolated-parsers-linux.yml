@@ -38,6 +38,7 @@ on:
       - 'packages/ImageDecodePortable/**'
       - 'packages/InputTextView/**'
       - 'packages/InstantPageRendering/**'
+      - 'packages/LoomApps/**'
       - 'packages/LottiePlayer/**'
       - 'packages/MediaDecodeXPC/**'
       - 'packages/MediaRecorder/**'
@@ -91,7 +92,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -109,20 +110,28 @@ jobs:
           fi
       - name: Build and test
         run: |
-          docker pull --quiet "$SWIFT_IMAGE"
-          tools/test-linux-parsers --shard ${{ matrix.shard }} --shards 4 --prefix "docker run --rm --network none --user $(id -u):$(id -g) --env HOME=/tmp --volume $PWD:$PWD --workdir $PWD $SWIFT_IMAGE"
+          printf 'FROM %s\nRUN apt-get update -qq && apt-get install -y -qq python3\n' "$SWIFT_IMAGE" | docker build --quiet --tag swift-with-python -
+          tools/test-linux-parsers --shard ${{ matrix.shard }} --shards 4 --prefix "docker run --rm --network none --user $(id -u):$(id -g) --env HOME=/tmp --volume $PWD:$PWD --workdir $PWD swift-with-python"
 
   packages:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Loom sources
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          for try in 1 2 3 4; do
+            git submodule update --init --depth 1 -- packages/Loom && break
+            [ $try = 4 ] && exit 1
+            sleep $((try * 10))
+          done
       - name: Build whole packages
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch --quiet --depth 1 origin "$BASE_SHA"
-          docker pull --quiet "$SWIFT_IMAGE"
-          tools/test-linux-packages --base "$BASE_SHA" --prefix "docker run --rm --network none --user $(id -u):$(id -g) --env HOME=/tmp --volume $PWD:$PWD --workdir $PWD $SWIFT_IMAGE"
+          printf 'FROM %s\nRUN apt-get update -qq && apt-get install -y -qq python3\n' "$SWIFT_IMAGE" | docker build --quiet --tag swift-with-python -
+          tools/test-linux-packages --base "$BASE_SHA" --prefix "docker run --rm --network none --user $(id -u):$(id -g) --env HOME=/tmp --volume $PWD:$PWD --workdir $PWD swift-with-python"
