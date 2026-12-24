@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,7 +101,7 @@ jobs:
       - name: Parser sources
         run: |
           git config --global url."https://github.com/".insteadOf "git@github.com:"
-          mapfile -t modules < <(tools/test-linux-parsers --submodules --shard ${{ matrix.shard }} --shards 4)
+          mapfile -t modules < <(tools/test-linux-parsers --submodules --shard ${{ matrix.shard }} --shards 6)
           if [ ${#modules[@]} -ne 0 ]; then
             for try in 1 2 3 4; do
               git submodule update --init --depth 1 -- "${modules[@]}" && break
@@ -112,7 +112,7 @@ jobs:
       - name: Build and test
         run: |
           printf 'FROM %s\nRUN apt-get update -qq && apt-get install -y -qq python3\n' "$SWIFT_IMAGE" | docker build --quiet --tag swift-with-python -
-          tools/test-linux-parsers --shard ${{ matrix.shard }} --shards 4 --prefix "docker run --rm --network none --user $(id -u):$(id -g) --env HOME=/tmp --volume $PWD:$PWD --workdir $PWD swift-with-python"
+          tools/test-linux-parsers --shard ${{ matrix.shard }} --shards 6 --prefix "docker run --rm --init --network none --user $(id -u):$(id -g) --env HOME=/tmp --volume $PWD:$PWD --workdir $PWD swift-with-python"
 
   packages:
     runs-on: ubuntu-latest
@@ -135,4 +135,4 @@ jobs:
         run: |
           git fetch --quiet --depth 1 origin "$BASE_SHA"
           printf 'FROM %s\nRUN apt-get update -qq && apt-get install -y -qq python3\n' "$SWIFT_IMAGE" | docker build --quiet --tag swift-with-python -
-          tools/test-linux-packages --base "$BASE_SHA" --prefix "docker run --rm --network none --user $(id -u):$(id -g) --env HOME=/tmp --volume $PWD:$PWD --workdir $PWD swift-with-python"
+          tools/test-linux-packages --base "$BASE_SHA" --prefix "docker run --rm --init --network none --user $(id -u):$(id -g) --env HOME=/tmp --volume $PWD:$PWD --workdir $PWD swift-with-python"
