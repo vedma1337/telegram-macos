@@ -25,6 +25,18 @@ final class MacRasterTests: XCTestCase {
         XCTAssertNotNil(SurfaceBytes.pixelBuffer(target))
     }
 
+    func testSurfaceImageKeepsItsPixelsAndDropsAttachments() throws {
+        let target = try surface(height: 2), passed: MacSurface = target
+        XCTAssertTrue(SurfaceBytes.write(Data(repeating: 7, count: 128), to: target, at: 0))
+        IOSurfaceSetValue(target, kIOSurfaceICCProfile, Data([1]) as CFData)
+        passed.removeAttachments()
+        XCTAssertNil(IOSurfaceCopyValue(target, kIOSurfaceICCProfile))
+        let image = try XCTUnwrap(passed.image(in: CGColorSpaceCreateDeviceRGB(), .bgra))
+        XCTAssertEqual([image.width, image.height, image.bytesPerRow, image.bitsPerPixel], [16, 2, 64, 32])
+        XCTAssertEqual((image.dataProvider?.data as Data?)?.prefix(128), Data(repeating: 7, count: 128))
+        XCTAssertEqual(MacRaster.alignedRow(65), IOSurfaceAlignProperty(kIOSurfaceBytesPerRow, 65))
+    }
+
     func testHeapRenderAllocatesExactlyAndRejectsInvalidSizes() throws {
         let space = CGColorSpaceCreateDeviceRGB()
         let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue

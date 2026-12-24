@@ -1,9 +1,7 @@
 import Foundation
-import IOSurface
 import IsolatedBulk
 import PlatformServices
 import PlatformRasterMac
-import BoundedMemory
 @_exported import ImageDecodeValidation
 
 public struct ImageDecodeColorSpace: Hashable {
@@ -150,7 +148,7 @@ public struct ImageDecodeResult {
         guard let layout = ImageDecodeLayout(reply, options: options, profile: options.displayColorSpace?.profile, expectsPixels: expectsPixels) else { return nil }
         let colorSpace = options.displayColorSpace?.colorSpace ?? layout.sourceColorSpace?.colorSpace ?? ImageDecodeLimits.colorSpace
         if let surface = reply.surface {
-            IOSurfaceRemoveAllValues(surface)
+            surface.removeAttachments()
             image = ImageDecodeLimits.image(surface: surface, colorSpace: colorSpace, opaque: reply.opaque)
             guard image != nil else { return nil }
         } else if reply.pixelCount != nil {
@@ -175,7 +173,7 @@ public struct ImageDecodeResult {
 }
 
 struct ImageDecodeAttachments {
-    var surface: IOSurface?
+    var surface: MacSurface?
     private var carried: IsolatedBulkMessage?
 
     static func read(_ message: IsolatedMessage) -> (Data, Self)? {
@@ -191,12 +189,12 @@ struct ImageDecodeAttachments {
     func copyPixels() -> Data? { carried?.copyBytes() }
 
     func message(head: Data, pixels: Data?) -> IsolatedMessage {
-        IsolatedMessage(head: head, bulk: pixels ?? Data(), surface: surface)
+        IsolatedMessage(head: head, bulk: pixels ?? Data(), surface: surface?.ioSurface)
     }
 }
 
 extension ImageDecodeReply {
-    public var surface: IOSurface? {
+    public var surface: MacSurface? {
         get { attachments.surface }
         set { attachments.surface = newValue }
     }
@@ -263,7 +261,7 @@ extension ImageDecodeLimits {
 
     public static func bytesPerRow(width: Int, bytesPerPixel: Int = 4) -> Int {
         precondition(width > 0 && width <= maximumSide)
-        return IOSurfaceAlignProperty(kIOSurfaceBytesPerRow, (width * bytesPerPixel + 63) & ~63)
+        return MacRaster.alignedRow((width * bytesPerPixel + 63) & ~63)
     }
 
     public static func thumbnailMaximum(width: Int, height: Int, requested: Int, bytesPerPixel: Int = 4) -> Int? {
@@ -281,16 +279,15 @@ extension ImageDecodeLimits {
         return maximum
     }
 
-    public static func validSurface(_ surface: IOSurface) -> Bool {
+    public static func validSurface(_ surface: MacSurface) -> Bool {
         validSurface(width: surface.width, height: surface.height, pixelFormat: surface.pixelFormat,
                      bytesPerElement: surface.bytesPerElement, planeCount: surface.planeCount,
                      rowBytes: surface.bytesPerRow, allocationSize: surface.allocationSize)
     }
 
-    public static func image(surface: IOSurface, colorSpace: CGColorSpace = ImageDecodeLimits.colorSpace, opaque: Bool = false) -> CGImage? {
-        guard validSurface(surface), let pixels = BMSurfaceCreateReadOnlyBytes(surface, surface.bytesPerRow * surface.height) else { return nil }
-        guard let provider = CGDataProvider(data: pixels) else { return nil }
-        return CGImage(width: surface.width, height: surface.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: surface.bytesPerRow, space: colorSpace, bitmapInfo: CGBitmapInfo(rawValue: imageBitmapInfo(opaque: opaque)), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    public static func image(surface: MacSurface, colorSpace: CGColorSpace = ImageDecodeLimits.colorSpace, opaque: Bool = false) -> CGImage? {
+        guard validSurface(surface) else { return nil }
+        return surface.image(in: colorSpace, MacRasterLayout(bits: 8, info: imageBitmapInfo(opaque: opaque)))
     }
 
     public static func filteredProperties(_ properties: [String: Any], depth: Int = 0, skippingInvalidProperties: Bool = false) -> [String: Any]? {

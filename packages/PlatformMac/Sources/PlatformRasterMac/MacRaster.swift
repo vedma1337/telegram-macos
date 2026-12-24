@@ -69,7 +69,33 @@ public enum MacRaster {
         CTLineDraw(CTLineCreateWithAttributedString(string), context)
     }
 
+    public static func alignedRow(_ bytes: Int) -> Int { IOSurfaceAlignProperty(kIOSurfaceBytesPerRow, bytes) }
+
     public static func surfaceID(_ surface: IOSurfaceRef) -> UInt32 { IOSurfaceGetID(surface) }
+}
+
+public protocol MacSurface {
+    var width: Int { get }
+    var height: Int { get }
+    var pixelFormat: OSType { get }
+    var bytesPerElement: Int { get }
+    var planeCount: Int { get }
+    var bytesPerRow: Int { get }
+    var allocationSize: Int { get }
+    var ioSurface: IOSurface { get }
+}
+
+extension IOSurface: MacSurface {
+    public var ioSurface: IOSurface { self }
+}
+
+public extension MacSurface {
+    func removeAttachments() { IOSurfaceRemoveAllValues(ioSurface) }
+
+    func image(in space: CGColorSpace, _ layout: MacRasterLayout) -> CGImage? {
+        guard let pixels = BMSurfaceCreateReadOnlyBytes(ioSurface, bytesPerRow * height), let provider = CGDataProvider(data: pixels) else { return nil }
+        return CGImage(width: width, height: height, bitsPerComponent: layout.bits, bitsPerPixel: layout.bits * 4, bytesPerRow: bytesPerRow, space: space, bitmapInfo: CGBitmapInfo(rawValue: layout.info), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
 }
 
 public extension CGImage {
