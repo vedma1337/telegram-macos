@@ -77,7 +77,7 @@ on openGrace() {
     account.dismissNotice("premiumGrace")
 }
 on closeGrace() { account.dismissNotice("premiumGrace") }
-on openDeprecated() {
+on openDeprecated()
     let answer = await ui.ask(["title": l10n("Deprecated.Alert.Title"), "text": l10n("Deprecated.Alert.Text"), "third": l10n("Deprecated.Alert.Third")])
     if answer.button == "third" { account.dismissNotice("systemDeprecated") }
 }
