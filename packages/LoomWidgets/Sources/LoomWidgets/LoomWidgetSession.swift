@@ -1,9 +1,11 @@
 import Foundation
 import LoomCore
 import LoomUI
+import LoomCompilerXPC
+#if os(macOS)
 import Loom2D
 import Loom3D
-import LoomCompilerXPC
+#endif
 
 public enum LoomWidgetRequestFailure: String, Error {
     case notAllowed
@@ -38,7 +40,11 @@ public final class LoomWidgetSession {
 
     private var lastAsk: TimeInterval = -.infinity
     private var requesting = false
+    private var currentRuntime: () -> LoomRuntime? = { nil }
+    private var refresh: () -> Void = {}
+    #if os(macOS)
     public private(set) var view: LoomView?
+    #endif
 
     public init(document: Document, state: [String: Value], theme: LoomTheme, locale: String, canRequest: Bool,
                 ask: @escaping (String) -> Void, request: @escaping Request,
@@ -53,17 +59,35 @@ public final class LoomWidgetSession {
         self.now = now
     }
 
+    private var initialState: [String: Value] {
+        let slots = Set(document.state.map(\.name))
+        return pendingState.filter { slots.contains($0.key) }
+    }
+
+    public func makeRuntime(environment: LoomEnvironment? = nil, refresh: @escaping () -> Void) -> LoomRuntime {
+        if let runtime = currentRuntime() { return runtime }
+        let runtime = LoomRuntime(document: document, environment: environment, initialState: initialState, libraries: LoomWidgetProfile.libraries,
+                                  trust: .untrusted, maximumElements: LoomWidgetProfile.maximumElements)
+        attach({ runtime }, refresh: refresh)
+        return runtime
+    }
+
+    private func attach(_ runtime: @escaping () -> LoomRuntime?, refresh: @escaping () -> Void) {
+        currentRuntime = runtime
+        self.refresh = refresh
+        pendingState = [:]
+    }
+
+    #if os(macOS)
     public func makeView(width: CGFloat) -> LoomView {
         if let view { return view }
-        let slots = Set(document.state.map(\.name))
-        let initialState = pendingState.filter { slots.contains($0.key) }
         let view = Self.makeView(document: document, state: initialState, theme: theme, locale: locale,
                                  frame: NSRect(x: 0, y: 0, width: width, height: Self.minimumHeight))
         view.onEmit = { [weak self] name, args in
             self?.handle(name, args)
         }
         self.view = view
-        pendingState = [:]
+        attach({ [weak view] in view?.runtime }, refresh: { [weak view] in view?.updateNow() })
         view.updateNow()
         return view
     }
@@ -86,8 +110,9 @@ public final class LoomWidgetSession {
         view.setPlaybackActive(false)
         return view
     }
+    #endif
 
-    func handle(_ name: String, _ args: [Value]) {
+    public func handle(_ name: String, _ args: [Value]) {
         guard args.count == 1, let text = args[0].asString else { return }
         switch name {
         case "ask":
@@ -102,7 +127,7 @@ public final class LoomWidgetSession {
     private func performAsk(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.utf8.count <= LoomWidgetSession.maximumAskBytes, !trimmed.hasPrefix("/") else { return }
-        guard view?.runtime.isHandlingDirectInput == true else { return }
+        guard currentRuntime()?.isHandlingDirectInput == true else { return }
         let time = now()
         guard time - lastAsk >= LoomWidgetSession.askInterval else { return }
         lastAsk = time
@@ -134,18 +159,19 @@ public final class LoomWidgetSession {
     }
 
     private func deliver(_ result: Result<String?, LoomWidgetRequestFailure>) {
-        guard let view else { return }
+        guard let runtime = currentRuntime() else { return }
         switch result {
         case let .success(answer):
             let text = answer.map { String(decoding: Array($0.utf8.prefix(LoomWidgetSession.maximumResponseBytes)), as: UTF8.self) } ?? ""
-            view.runtime.set(LoomWidgetSession.responseErrorSlot, .null)
-            view.runtime.set(LoomWidgetSession.responseSlot, .string(text))
+            runtime.set(LoomWidgetSession.responseErrorSlot, .null)
+            runtime.set(LoomWidgetSession.responseSlot, .string(text))
         case let .failure(failure):
-            view.runtime.set(LoomWidgetSession.responseErrorSlot, .string(failure.rawValue))
+            runtime.set(LoomWidgetSession.responseErrorSlot, .string(failure.rawValue))
         }
-        view.updateNow()
+        refresh()
     }
 
+    #if os(macOS)
     public func height(for width: CGFloat, fixed: CGFloat) -> CGFloat {
         if fixed > 0 { return min(max(fixed, LoomWidgetSession.minimumHeight), LoomWidgetSession.maximumHeight) }
         let view = makeView(width: width)
@@ -153,4 +179,5 @@ public final class LoomWidgetSession {
         guard size.height.isFinite else { return LoomWidgetSession.maximumHeight }
         return min(max(ceil(size.height), LoomWidgetSession.minimumHeight), LoomWidgetSession.maximumHeight)
     }
+    #endif
 }

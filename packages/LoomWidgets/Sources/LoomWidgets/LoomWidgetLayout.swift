@@ -58,6 +58,7 @@ public enum LoomWidgetLayout {
         if widths.count > widthLimit { widths.removeFirst() }
     }
 
+    #if os(macOS)
     public static func measure(_ document: Document, source: String, state: [String: Value], width: CGFloat, fixed: CGFloat, theme: LoomTheme, locale: String) -> CGFloat {
         if let cached = cachedHeight(source, width: width) { return cached }
         let session = LoomWidgetSession(document: document, state: state, theme: theme, locale: locale, canRequest: false,
@@ -66,4 +67,5 @@ public enum LoomWidgetLayout {
         store(source, width: width, height: height)
         return height
     }
+    #endif
 }

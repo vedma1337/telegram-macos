@@ -1,5 +1,5 @@
 {
-  "total": 164,
+  "total": 165,
   "packages": [
     "ApiCredentials",
     "AppAnalytics",
@@ -17,6 +17,7 @@
     "LoomStore",
     "LoomTelegram",
     "LoomTelegramAPI",
+    "LoomWidgets",
     "NumberPluralization",
     "OnDeviceSpeech",
     "PlatformIsolation",
@@ -73,6 +74,7 @@
     "LoomStore": ["DeveloperSocket", "LoomDeveloperBridge", "LoomDeveloperClient", "LoomStore", "LoomUpdates"],
     "LoomTelegram": ["LoomTelegram", "loom-screens"],
     "LoomTelegramAPI": ["LoomTelegramAPI", "TextDetection"],
+    "LoomWidgets": ["LoomWidgets"],
     "LottiePlayer": ["LottieFrameStorage"],
     "MediaDecodeXPC": ["MediaDecodeValidation"],
     "MediaRecorder": ["AppTooltips"],

@@ -39,6 +39,7 @@ on:
       - 'packages/InputTextView/**'
       - 'packages/InstantPageRendering/**'
       - 'packages/LoomApps/**'
+      - 'packages/LoomWidgets/**'
       - 'packages/LottiePlayer/**'
       - 'packages/MediaDecodeXPC/**'
       - 'packages/MediaRecorder/**'

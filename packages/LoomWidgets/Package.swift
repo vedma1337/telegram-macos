@@ -49,3 +49,39 @@ let package = Package(
             path: "Tests/LoomWidgetsTests"),
     ]
 )
+
+#if os(macOS)
+let portableOnly = Context.environment["LOOM_PORTABLE"] == "1"
+#else
+let portableOnly = true
+#endif
+
+if portableOnly {
+package.dependencies.removeAll { $0.name == "PlatformMac" }
+package.targets = [
+    .target(
+        name: "LoomWidgets",
+        dependencies: [
+            .product(name: "ContentDigest", package: "BoundedInflate"),
+            .product(name: "LoomCore", package: "Loom"),
+            .product(name: "LoomAssetClient", package: "Loom"),
+            .product(name: "LoomAssetWire", package: "Loom"),
+            .product(name: "LoomUI", package: "Loom"),
+            .product(name: "LoomCompilerXPC", package: "LoomCompilerXPC"),
+        ],
+        exclude: ["LoomWidgetHostView.swift"]),
+    .testTarget(
+        name: "LoomWidgetsTests",
+        dependencies: [
+            "LoomWidgets",
+            .product(name: "LoomAssetWire", package: "Loom"),
+            .product(name: "LoomCore", package: "Loom"),
+            .product(name: "LoomCompiler", package: "Loom"),
+            .product(name: "LoomUI", package: "Loom"),
+            .product(name: "LoomCompilerXPC", package: "LoomCompilerXPC"),
+            .product(name: "LoomCompilerServer", package: "LoomCompilerXPC"),
+            .product(name: "PlatformServices", package: "PlatformServices"),
+        ],
+        exclude: ["WidgetInputCaptureTests.swift"]),
+]
+}
