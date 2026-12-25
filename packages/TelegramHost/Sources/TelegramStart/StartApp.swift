@@ -28,11 +28,11 @@ final class StartApp {
     private(set) var unopened: String?
     private var waitingLink: String?
     private let folder: StartFolder
-    private let warn: (String) -> Void
+    let warn: (String) -> Void
     private let language: AppLanguage
     private let shared: StartShared
     private let navigation: LoomNavigationHost
-    private let libraries: StartLibraries
+    let libraries: StartLibraries
     let chats = StartChatWindows.make()
     private let settings = UserDefaults.settings
     private let subscriptions = DisposableSet()
@@ -41,6 +41,9 @@ final class StartApp {
     private var signIn: SignIn?
     private(set) var context: StartContext?
     private var main: MainWindow?
+    #if DEBUG
+    private var everyPage: StartPages?
+    #endif
     private var notifications: StartNotifications?
     private var pages: LoomNavigationHost { main?.pages ?? navigation }
     private lazy var environment = LoomUIEnvironment(themeKey: { ObjectIdentifier(theme) }, retheme: { $0.theme = AppTheme.loomTheme(theme) }) { [libraries] in libraries.context() }
@@ -185,8 +188,21 @@ final class StartApp {
         navigation.empty = page
     }
 
-    func open(_ id: String, state: [String: Value] = [:]) -> Bool {
-        guard LoomScreenRegistry.entry(id) != nil, let screen = LoomScreens.controller(id, environment: environment, account: context, state: state) else { return false }
-        return LoomScreens.present(screen, presentation: .automatic, push: show, show: { LoomScreens.present($0, for: window) }) != nil
+    func open(_ id: String, state: [String: Value] = [:]) -> Bool { show(id, state: state) != nil }
+
+    func show(_ id: String, state: [String: Value], native: [String: Any] = [:]) -> LoomPresentable? {
+        guard LoomScreenRegistry.entry(id) != nil, let screen = LoomScreens.controller(id, environment: environment, account: context, state: state, native: native) else { return nil }
+        return LoomScreens.present(screen, presentation: .automatic, push: show, show: { LoomScreens.present($0, for: window) })
     }
+
+    #if DEBUG
+    func openEveryPage(of list: String) { everyPage = StartPages(list, start: self) }
+
+    func close() {
+        LoomPopovers.closeAll(in: window)
+        LoomMenuPresenter.closeAll()
+        for modal in LoomModals.controllers(in: window) where !shared.lock.isLockScreen(modal) { modal.modal?.close(animationType: .noneDelayed(duration: 0)) }
+        pages.close(animated: false)
+    }
+    #endif
 }
