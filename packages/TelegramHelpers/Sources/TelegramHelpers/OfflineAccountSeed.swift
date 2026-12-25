@@ -109,9 +109,9 @@ public enum OfflineAccountSeed {
 
         let now = Int32(Date().timeIntervalSince1970)
         var messages: [StoreMessage] = []
-        func add(_ text: String, media: [Media], tags: MessageTags, incoming: Bool) {
+        func add(_ text: String, media: [Media], tags: MessageTags, incoming: Bool, entities: [MessageTextEntity] = []) {
             let id = Int32(messages.count + 1)
-            messages.append(StoreMessage(id: MessageId(peerId: friendId, namespace: Namespaces.Message.Cloud, id: id), customStableId: nil, globallyUniqueId: nil, groupingKey: nil, threadId: nil, timestamp: now - 3600 + id * 60, flags: incoming ? [.Incoming] : [], tags: tags, globalTags: [], localTags: [], forwardInfo: nil, authorId: incoming ? friendId : selfId, text: text, attributes: [], media: media))
+            messages.append(StoreMessage(id: MessageId(peerId: friendId, namespace: Namespaces.Message.Cloud, id: id), customStableId: nil, globallyUniqueId: nil, groupingKey: nil, threadId: nil, timestamp: now - 3600 + id * 60, flags: incoming ? [.Incoming] : [], tags: tags, globalTags: [], localTags: [], forwardInfo: nil, authorId: incoming ? friendId : selfId, text: text, attributes: entities.isEmpty ? [] : [TextEntitiesMessageAttribute(entities: entities)], media: media))
         }
         func size(_ name: String) -> Int {
             return ((try? FileManager.default.attributesOfItem(atPath: fixtures + "/" + name))?[.size] as? NSNumber)?.intValue ?? 0
@@ -137,7 +137,8 @@ public enum OfflineAccountSeed {
             default: break
             }
         }
-        add("That's all", media: [], tags: [], incoming: false)
+        add("the album is on example.org/trip with code 4815", media: [], tags: [], incoming: false,
+            entities: [MessageTextEntity(range: 0 ..< 9, type: .TextUrl(url: "https://example.org/album")), MessageTextEntity(range: 16 ..< 32, type: .Url), MessageTextEntity(range: 43 ..< 47, type: .Code)])
         let _ = transaction.addMessages(messages, location: .UpperHistoryBlock)
         transaction.closeHistoryRange(peerId: friendId, threadId: nil, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... Int32.max)
         if let unread = ProcessInfo.processInfo.environment["TG_OFFLINE_SEED_UNREAD"].flatMap(Int32.init), unread > 0 {

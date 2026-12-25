@@ -374,4 +374,8 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(try ids(of: "7770002").contains("profile-list"))
         XCTAssertFalse(try ids(of: "7770002", after: ["--tap", "navigation.back", "--wait", "3"], waits: [10]).contains("profile-list"))
     }
+
+    func testAClickOnALinkInAMessageAsksAndNamesItsAddress() throws {
+        _ = try page("--sample", folder.path, "--open", "chat.screen", "--peer", "7770002", "--wait", "10", "--click", "535,562", "--wait", "3", shows: "Do you want to open \"https://example.org/album\"?")
+    }
 }

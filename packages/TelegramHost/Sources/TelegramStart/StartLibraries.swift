@@ -84,7 +84,7 @@ final class StartLibraries {
         context.libraries = libraries
         context.locale = SystemLanguage.formats
         context.nativeControls = [.textField]
-        context.copyText = { Platform.current.pasteboard.copy($0) }
+        context.connectLinks()
         context.format = { Value.localized($0, $1) }
         return context
     }
