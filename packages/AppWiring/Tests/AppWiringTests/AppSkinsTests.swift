@@ -17,30 +17,14 @@ import TelegramTheme
 import ThemeSettings
 import XCTest
 
-final class AppSkinsTests: XCTestCase {
-    private final class Screen: PlatformWindow {
-        let frame = CGRect(x: 0, y: 0, width: 400, height: 300), backingScaleFactor: CGFloat = 1, windowNumber = 1, pointerLocation = CGPoint.zero
-        let isKeyWindow = true, canBecomeKey = true, isExposed = true
-        let visibleScreenFrame: CGRect? = nil, contentHost: PlatformHost? = nil
-        func hasFocus(in host: PlatformHost) -> Bool { false }
-        func orderFrontRegardless() {}
-        func setCaptureExclusion(_ rect: CGRect?) -> Bool { false }
-        func convertToScreen(_ rect: CGRect) -> CGRect { rect }
-        func convertFromScreen(_ rect: CGRect) -> CGRect { rect }
-        func host(at point: CGPoint) -> PlatformHost? { nil }
-        func setTitle(_ title: String) {}
-    }
-
-    private let key = Ed25519.SigningKey(), profile = "app-skins-" + UUID().uuidString.prefix(8).lowercased()
+final class AppSkinsTests: AppThemeTestCase {
+    private let key = Ed25519.SigningKey()
     private let saved = (TelegramSkins.officialBundle, TelegramSkins.requiresSignature)
-    private var root = URL(fileURLWithPath: "/")
     private var archive: URL { root.appendingPathComponent("Official/OfficialSkins/square.tgskin") }
 
     override func setUpWithError() throws {
-        TelegramThemeHooks.install(TelegramThemeHooks(image: { _ in LoomImage(size: CGSize(width: 16, height: 16)) }, icons: { generateIcons(from: $0, bubbled: $1) },
-                                                      setDefaultTheme: { _ in }, liteMode: { .standart }, darkAppearance: { theme }))
+        try super.setUpWithError()
         setenv("TG_ISOLATED_PROFILE", profile, 1)
-        root = FileManager.default.temporaryDirectory.appendingPathComponent(profile, isDirectory: true)
         try FileManager.default.createDirectory(at: archive.deletingLastPathComponent(), withIntermediateDirectories: true)
         let files = [
             "manifest.json": ##"{"formatVersion": 2, "id": "square", "name": "Square", "author": "Telegram", "platform": "macos", "version": "1.0.0", "minimumBuild": 0, "maximumBuild": 99999999, "minimumLoom": 9, "maximumLoom": 10}"##,
@@ -56,7 +40,7 @@ final class AppSkinsTests: XCTestCase {
         (TelegramSkins.officialBundle, TelegramSkins.requiresSignature) = saved
         for name in ["selected", "installed"] { UserDefaults.standard.removeObject(forKey: "Telegram.Skins." + profile + "." + name) }
         unsetenv("TG_ISOLATED_PROFILE")
-        try FileManager.default.removeItem(at: root)
+        try super.tearDownWithError()
     }
 
     private func sign(_ content: Data? = nil, by signer: Ed25519.SigningKey? = nil) throws {
@@ -92,24 +76,6 @@ final class AppSkinsTests: XCTestCase {
         wait(for: [settled], timeout: 60)
         stop()
         return (skins, catalog)
-    }
-
-    private func accounts() -> AccountManager<TelegramAccountManagerTypes> {
-        initializeAccountManagement()
-        return AccountManager(basePath: root.path + "/accounts", isTemporary: true, isReadOnly: false, useCaches: false, removeDatabaseOnError: true,
-                              accessChallenge: AccountManagerAccessChallenge(prepare: { _ in }, resolve: { data, _ in data }, finishInitialization: {}))
-    }
-
-    private func stored(_ manager: AccountManager<TelegramAccountManagerTypes>) -> LaunchThemeSettings {
-        let read = expectation(description: "read"), key = ApplicationSharedPreferencesKeys.themeSettings
-        var entry: PreferencesEntry?
-        _ = (manager.sharedData(keys: [key]) |> take(1) |> deliverOnMainQueue).start(next: { entry = $0.entries[key]; read.fulfill() })
-        wait(for: [read], timeout: 20)
-        return LaunchThemeSettings(entry)
-    }
-
-    private func follow(_ manager: AccountManager<TelegramAccountManagerTypes>, _ skins: TelegramSkins) -> Disposable {
-        AppSkins.followTheme(manager, skins: skins, launchTheme: stored(manager), window: Screen(), appearanceChanges: .single(false), systemIsDark: { false }) { $0(nil) }
     }
 
     private func waitForAccent(_ matches: @escaping (String) -> Bool) {

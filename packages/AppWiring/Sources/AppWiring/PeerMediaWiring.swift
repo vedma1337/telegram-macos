@@ -10,6 +10,7 @@ import PeerMediaUI
 import PollResultsUI
 import Postbox
 import PremiumUI
+import SettingsUI
 import StarsUI
 import SwiftSignalKit
 import TelegramContext
@@ -30,6 +31,9 @@ public enum AppHooks {
         stars.premiumValueIsBusiness = { $0.isBusiness }
         StarsHooks.install(stars)
         AppActions.register(.chatInterfaceNewsFeedEnabled) { context, _ in newsFeedEnabled(context: context) }
+        AppActions.register(.settingsDownloadAndApplyCloudTheme) { context, input in
+            AppCloudTheme.apply(input.0, palette: input.1, install: input.2, account: context.account, accountManager: context.sharedContext.accountManager)
+        }
     }
 }
 

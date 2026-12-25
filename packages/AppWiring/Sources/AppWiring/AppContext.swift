@@ -47,6 +47,9 @@ open class AppContext<Shared: SharedAccountContextProtocol>: AccountContextCore<
         super.init(engine: engine, sharedContext: sharedContext, window: window, isSupport: isSupport, isExternal: isExternal, initialData: initialData, walletAvailability: walletAvailability, configurationChanged: configurationChanged)
         connectReactions()
         observeChatThemes()
+        subscriptions.add(followCloudTheme(account: engine.account, accountManager: sharedContext.accountManager, apply: {
+            AppCloudTheme.apply($0, install: $1, account: engine.account, accountManager: sharedContext.accountManager).start()
+        }))
         DispatchQueue.global(qos: .userInitiated).async {
             let bundled = CountriesConfiguration(countries: loadCountryCodes())
             _ = currentCountries.modify { $0.countries.isEmpty ? bundled : $0 }

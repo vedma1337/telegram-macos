@@ -160,10 +160,6 @@ private enum AppActionHandlers {
     }
 
     static func updateBirthday(_ context: any AccountContextProtocol, _ date: Date) { editAccountUpdateBirthday(date, context: context) }
-
-    static func downloadAndApplyCloudTheme(_ context: any AccountContextProtocol, _ input: (TelegramTheme, ColorPalette?, Bool)) -> Signal<Never, Void> {
-        Telegram.downloadAndApplyCloudTheme(context: context as! AccountContext, theme: input.0, palette: input.1, install: input.2)
-    }
 }
 
 func installAppActions() {
@@ -613,7 +609,6 @@ private func installSettingsAppActions() {
             return state.balance.currentValue
         } |> distinctUntilChanged
     }
-    AppActions.register(.settingsDownloadAndApplyCloudTheme, AppActionHandlers.downloadAndApplyCloudTheme)
     let preparedSettingsAvatarVideoImages: (Signal<VideoAvatarGeneratorState, NoError>) -> Signal<(SettingsAvatarVideoState, LoomPixelImage?), NoError> = { signal in
         prepareAvatarVideoImages(signal, includeCompleted: true) |> map { state, image in
             switch state {
