@@ -19,6 +19,7 @@ import TelegramTheme
 final class StartLibraries {
     private let data: LoomAppDataAppBackend
     private unowned let window: PortableWindow
+    private(set) var unavailableNames: [String] = []
     private lazy var functions: LoomLibraries = {
         let libraries = Self.registry { [data] call, scope in
             switch scope {
@@ -31,6 +32,7 @@ final class StartLibraries {
         Self.connectInterface(libraries, window: window)
         AppLibrary.install(libraries, walletBalance: { _ in .single(nil) })
         for name in libraries.unimplemented where name.hasPrefix("navigate.") && libraries.function(name, kind: .action) != nil {
+            unavailableNames.append(name)
             libraries.implementAction(name) { [unowned self] _, _ in unavailable() }
         }
         return libraries
