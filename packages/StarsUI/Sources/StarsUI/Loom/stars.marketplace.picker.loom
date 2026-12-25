@@ -16,7 +16,7 @@ requires account
 
 import ui
 import account
-import "./stars.marketplace.format.loom"
+import amounts from "telegram:amounts"
 
 state kind = ""
 state title = ""
@@ -45,7 +45,7 @@ func collectionPrice(stars) {
     let usd = withdrawRate ?? 1200
     let gram = gramRate ?? 1.0
     return (stars ?? 0) <= 0 || usd <= 0 || gram <= 0 ? ""
-        : marketGramAmount(floor(stars * (usd / 100000.0) / gram * 1000000000), groupingSeparator, decimalSeparator, 1)
+        : amounts.gramAmount(floor(stars * (usd / 100000.0) / gram * 1000000000), groupingSeparator, decimalSeparator, 1)
 }
 
 func craftedIds() = map(filter(items, item => item.crafted == true), "id")
@@ -163,7 +163,7 @@ component Pill(id, icon = "", check = false, label) {
 component PickerRow(item, last) {
     let on = useUnchecked ? !contains(unchecked, item.id) : contains(checked, item.id)
     let rarity = rarityText(item)
-    let sale = item.owned ? "\(item.count)" : l10n("Gift.Market.OnSale", marketInteger(item.count ?? 0, groupingSeparator))
+    let sale = item.owned ? "\(item.count)" : l10n("Gift.Market.OnSale", amounts.integer(item.count ?? 0, groupingSeparator))
     let model = [...item, "image": artwork[item.id] ?? item.image, "backdrop": backdrops[item.id] ?? item.backdrop]
     MarketPickerRow(item: model, last: last, on: on, rarity: rarity, sale: sale, marketInteger: collectionPrice(item.floorStars))
 }
