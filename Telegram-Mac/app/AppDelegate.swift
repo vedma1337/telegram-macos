@@ -218,10 +218,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSWindowDelegate {
         if MTLCreateSystemDefaultDevice() != nil {
             v.layer?.addSublayer(MetalEngine.shared.rootLayer)
         }
-        uiLocalizationFunc = { key in
-            return _NSLocalizedString(key)
-        }
-        DateUtils.setDateLocalizationFunc { _NSLocalizedString($0) }
+        AppHooks.installTexts()
         FFMpegGlobals.initializeGlobals()
         telegramUIDeclareEncodables()
         Platform.current.workspace.becomeDefaultApplication(toOpenURLsWithScheme: "tg")

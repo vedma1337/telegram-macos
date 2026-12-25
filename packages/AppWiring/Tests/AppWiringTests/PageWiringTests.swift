@@ -9,6 +9,7 @@ import InlineStickerLayer
 @testable import InlineStickers
 import InputDataUI
 import LocalAnimations
+import Localization
 import LockdownDialogs
 import LoomCore
 import LoomNavigation
@@ -25,6 +26,19 @@ import TelegramMediaResources
 import XCTest
 
 final class PageWiringTests: WiringTestCase {
+    func testTheTextsOfTheEngineFollowTheLanguageOfTheApp() {
+        func speak(_ code: String, _ texts: [String: String]) {
+            applyUILocalization(.init(primaryComponent: .init(languageCode: code, localizedName: code, localization: .init(version: 1, entries: texts.map { .string(key: $0, value: $1) }), customPluralizationCode: nil), secondaryComponent: nil))
+        }
+        defer { speak("en", [:]) }
+        AppHooks.installTexts()
+        speak("ru", ["Modal.Cancel": "Отмена", "VoiceOver.Common.BackTo": "Назад: %1$@"])
+        XCTAssertEqual(localizedString("Modal.Cancel"), "Отмена")
+        XCTAssertEqual(String(format: localizedString("VoiceOver.Common.BackTo"), "Чаты"), "Назад: Чаты")
+        speak("en", [:])
+        XCTAssertEqual(localizedString("Modal.Cancel"), "Cancel")
+    }
+
     func testGroupCallsAndFeaturesAreConnectedForEveryApp() {
         AppHooks.install { nil }
         XCTAssertNotNil(GroupCallScreenUIHooks.shared.callRoom)

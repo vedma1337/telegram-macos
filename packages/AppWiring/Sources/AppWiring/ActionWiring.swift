@@ -16,6 +16,7 @@ import StatisticsUI
 import FeatureNavigation
 import FeatureScreensUI
 import Foundation
+import FoundationUtils
 import HiddenChats
 import HTMLBubbles
 import ImageCanvasUI
@@ -23,6 +24,7 @@ import InlineStickerLayer
 import InputDataUI
 import InputTextView
 import InputView
+import Localization
 import LockdownDialogs
 import LoomCore
 import LoomUI
@@ -123,6 +125,11 @@ public enum AppHooks {
         }, alert: { LoomAppUI.info($1, for: $0) }, toast: { window, text, button, callback in
             LoomAppUI.toast(text, button: button, for: window, callback: callback.map { action in { _ in action() } })
         }, presentStickerPreview: { QuickPreviewPlayback.present($0, window: $1, context: $2, initial: $3, tracksPress: $4) })
+    }
+
+    public static func installTexts() {
+        uiLocalizationFunc = { _NSLocalizedString($0) }
+        DateUtils.setDateLocalizationFunc { _NSLocalizedString($0) }
     }
 
     public static func install(account: @escaping () -> (any AppAccountContext)?) {
