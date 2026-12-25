@@ -11,6 +11,7 @@ import Postbox
 import SwiftSignalKit
 import TelegramContext
 import TelegramCore
+import TelegramEngineBackend
 import TelegramTheme
 import TelegramUtils
 
@@ -57,32 +58,7 @@ final class FolderSettingsPage: LoomBoundLibrary {
 private let folderDefaultTitle = FeatureStrings("settings.folders.title")
 
 public enum SidebarLoomScreens {
-    public static func host(_ context: any AccountContextProtocol) -> (
-        filterPredicates: (LoomCall) -> Signal<(ChatListFilter?) -> ChatListFilterPredicate?, NoError>?,
-        appearanceTick: () -> Signal<Void, NoError>,
-        isPremium: () -> Bool,
-        limits: () -> (chatsDefault: Int, chatsPremium: Int, sharedDefault: Int, sharedPremium: Int, invitesDefault: Int, invitesPremium: Int),
-        iconInfo: (ChatListFilter) -> (image: String, width: Int, tagColor: String),
-        swatches: () -> [(Int, String)],
-        categoryPeer: (ChatListFilterPeerCategories) -> Peer,
-        categoryForPeer: (PeerId) -> ChatListFilterPeerCategories?,
-        defaultTitle: (String, Bool, Bool) -> String,
-        openEditor: (ChatListFilter, Bool, LoomCall) -> Void,
-        menuAction: (String, ChatListFilter, LoomCall) -> Void,
-        showLimit: (String, LoomCall) -> Void,
-        showTagsPremium: (LoomCall) -> Void,
-        deleteShared: (ChatListFilter, LoomCall) -> Void,
-        showInactiveChannels: (LoomCall) -> Void,
-        peerCanBeShared: (Peer, LoomCall) -> Bool,
-        openPeerInfo: (PeerId, LoomCall) -> Void,
-        openSharedLink: (ChatListFilter, ExportedChatFolderLink?, LoomCall, @escaping (ExportedChatFolderLink, ExportedChatFolderLink?) -> Void) -> Void,
-        pickIcon: (String, LoomCall, @escaping (String?) -> Void) -> Void,
-        selectPeers: (Set<PeerId>, [Peer], Int, Bool, LoomCall, @escaping ([PeerId]) -> Void) -> Void,
-        initialEditor: (LoomCall) -> (filter: ChatListFilter, isNew: Bool)?,
-        sidebarEntry: (LoomCall, Int32) -> ChatListFilter?,
-        sidebarSelect: (ChatListFilter, Bool, LoomCall) -> Void,
-        sidebarEdit: (LoomCall) -> Void
-    ) {
+    public static func host(_ context: any AccountContextProtocol) -> LoomAppDataAccountHooks.FoldersHost {
         let sidebar: (LoomCall) -> LeftSidebarSession? = { $0.ownerScreen?.hostObject("foldersSidebar") }
         let env: (LoomCall) -> SidebarUIEnvironment? = {
             $0.host(FolderSettingsPage.self)?.environment ?? sidebar($0)?.environment
