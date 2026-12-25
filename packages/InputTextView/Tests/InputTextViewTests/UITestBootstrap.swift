@@ -20,10 +20,7 @@ enum UITestBootstrap {
         }
         TelegramThemeHooks.install(TelegramThemeHooks(
             image: { LoomImage(TestImages.theme($0)) },
-            icons: { generateIcons(from: $0, bubbled: $1) },
-            setDefaultTheme: { _ in },
-            liteMode: { .standart },
-            darkAppearance: { theme }))
+            liteMode: { .standart }))
         let telegramTheme = generateTheme(palette: dayClassicPalette, cloudTheme: nil, bubbled: false, fontSize: 13, wallpaper: ThemeWallpaper(), liquidGlass: false)
         telegramUpdateTheme(telegramTheme, window: nil, animated: false)
     }()

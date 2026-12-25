@@ -148,7 +148,7 @@ public final class GroupCallLoomSession: GroupCallRoom, LoomScreenLibrary {
     }
 
     func makeScreen() -> LoomScreenController? {
-        guard let environment = InputDataUIHooks.shared.loomEnvironment(TelegramThemeHooks.shared.darkAppearance()),
+        guard let environment = InputDataUIHooks.shared.loomEnvironment(darkAppearance),
               let register = GroupCallScreenUIHooks.shared.callRoom?(data.call.accountContext) else { return nil }
         CallAsk.register()
         return LoomScreens.controller("calls.groupcall", environment: environment, account: data.call.accountContext, state: ["session": .string(open(register))], native: ["call": self]) as? LoomScreenController
@@ -367,7 +367,7 @@ public final class GroupCallLoomSession: GroupCallRoom, LoomScreenLibrary {
 
     func shareLink(_ link: String, peerIds: Set<PeerId>) {
         guard !isStopped, let window = resolvedWindow(), !GroupCallScreenUIHooks.shared.isCallActionBlockedByPasscodeLock(window) else { return }
-        LoomScreens.present("share.modal", context: data.call.accountContext, state: ["link": .string(link)], native: ["presentation": TelegramThemeHooks.shared.darkAppearance(), "defaultSelectedIds": peerIds], window: window)
+        LoomScreens.present("share.modal", context: data.call.accountContext, state: ["link": .string(link)], native: ["presentation": darkAppearance, "defaultSelectedIds": peerIds], window: window)
     }
 
     override func present(_ facts: GroupCallFacts) {
@@ -606,7 +606,7 @@ public final class GroupCallLoomSession: GroupCallRoom, LoomScreenLibrary {
         let context = data.call.accountContext
         _ = data.call.sharedLink.startStandalone(next: { [weak window] _, state in
             guard let window, !GroupCallScreenUIHooks.shared.isCallActionBlockedByPasscodeLock(window) else { return }
-            let presentation = TelegramThemeHooks.shared.darkAppearance()
+            let presentation = darkAppearance
             guard let environment = InputDataUIHooks.shared.loomEnvironment(presentation),
                   let controller = LoomScreens.controller("calls.groupinvitelink", environment: environment, account: context, state: state, native: ["presentation": presentation]) as? LoomScreenModal else { return }
             controller.screen.onPublish = { [weak controller] value in
@@ -628,7 +628,7 @@ public final class GroupCallLoomSession: GroupCallRoom, LoomScreenLibrary {
             self?.handle("peerMenuPicked", [id, .string("\(peerId.toInt64())")])
         }
         guard !items.isEmpty else { return }
-        LoomMenuHost.present(items, event: event, for: view, presentation: TelegramThemeHooks.shared.darkAppearance().colors)
+        LoomMenuHost.present(items, event: event, for: view, presentation: darkAppearance.colors)
     }
 
     func openPeerInfo(_ peerId: PeerId) {
@@ -644,7 +644,7 @@ public final class GroupCallLoomSession: GroupCallRoom, LoomScreenLibrary {
               let input = GroupCallScreenUIHooks.shared.findRichInput(view, "message-input") else { return }
         if messageEmojiPicker == nil {
             guard let controller = LoomScreens.controller("entertainment.emojies", context: data.call.accountContext, state: ["input": true],
-                native: ["presentation": TelegramThemeHooks.shared.darkAppearance()]) as? LoomScreenController else { return }
+                native: ["presentation": darkAppearance]) as? LoomScreenController else { return }
             controller.onResult = { [weak input, weak controller] value in
                 if case let .record(record) = value, let file = controller?.stickerFiles.file(record["file"]?.text ?? "") {
                     input?.insertRichText(.animated(file, text: (file.customEmojiText ?? file.stickerText ?? clown).fixed))
@@ -676,7 +676,7 @@ public final class GroupCallLoomSession: GroupCallRoom, LoomScreenLibrary {
             let item: UpdateMessageReaction = parsed.stickerText.map { .builtin($0) } ?? .custom(fileId: parsed.fileId.id, file: parsed)
             self?.handle("reactionPickedFromStrip")
             self?.send(item, from: fromRect)
-        }, close, TelegramThemeHooks.shared.darkAppearance(), "", window, source))
+        }, close, darkAppearance, "", window, source))
     }
 
     override func place(_ rect: CGRect) -> CGRect { originView?.convert(rect, from: nil) ?? rect }
@@ -704,5 +704,5 @@ public final class GroupCallLoomSession: GroupCallRoom, LoomScreenLibrary {
 }
 
 enum CallAsk {
-    static func register() { LoomAsk.palettes["call"] = { TelegramThemeHooks.shared.darkAppearance() } }
+    static func register() { LoomAsk.palettes["call"] = { darkAppearance } }
 }
