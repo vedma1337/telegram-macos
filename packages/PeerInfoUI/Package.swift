@@ -22,6 +22,7 @@ let deps: [(String, String)] = [
     ("LocalAnimations", "../LocalAnimations"),
     ("InputDataUI", "../InputDataUI"),
     ("FeatureNavigation", "../FeatureNavigation"),
+    ("HiddenChats", "../HiddenChats"),
     ("InputTextView", "../InputTextView"),
     ("LockdownMode", "../LockdownMode"),
     ("ChatCore", "../ChatCore"),

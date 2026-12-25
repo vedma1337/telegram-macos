@@ -20,6 +20,7 @@ import InputDataUI; import LoomUI; import LoomGeometry
 
 import FoundationUtils
 import FeatureNavigation
+import HiddenChats
 import AppAnalytics
 import Strings
 import LoomTelegram
@@ -453,7 +454,7 @@ public class GalleryViewer {
         let state = GalleryHistoryState()
         let request = Promise<MessageIndex>()
         let pagerSize = self.pagerSize
-        let opensWithoutHistory = FeatureHiddenChatsHooks.context(for: context.account).current.opensWithoutHistory(message.id.peerId)
+        let opensWithoutHistory = HiddenChatsContext.context(for: context.account).current.opensWithoutHistory(message.id.peerId)
         self.liveTranslate = .init(peerId: message.id.peerId, context: context, visibleHistory: opensWithoutHistory ? .single([]) : nil)
 
         let translate: Signal<ChatLiveTranslateContext.State?, NoError> = liveTranslate.map { $0.state |> map(Optional.init) } ?? .single(nil)

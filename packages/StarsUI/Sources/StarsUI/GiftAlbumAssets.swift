@@ -1,7 +1,7 @@
 import Colors
 import Foundation
 import InlineStickerLayer
-import FeatureNavigation
+import HiddenChats
 import InputDataUI
 import LoomCore
 import LoomTelegram
@@ -170,7 +170,7 @@ public final class GiftAlbumAssets: LoomBoundLibrary, LoomGiftAlbumHost {
 
     public func openGift(_ option: Gift, _ giftKey: String, _ toPeer: EnginePeer, _ folder: ProfileGiftsContext, _ call: LoomCall) {
         guard !hasPresentedGiftModal else { return }
-        let hiddenChats = FeatureHiddenChatsHooks.context(for: context.account).current
+        let hiddenChats = HiddenChatsContext.context(for: context.account).current
         let fromPeer = option.fromPeer.flatMap { hiddenChats.allowsActivity(from: $0.id) ? $0 : nil }
         let view = call.origin as? LoomView
         let elementId = "gift." + giftKey

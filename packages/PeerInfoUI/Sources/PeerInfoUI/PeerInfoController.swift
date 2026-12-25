@@ -5,6 +5,7 @@ import FoundationUtils
 import HostedRows
 import Colors
 import FeatureNavigation
+import HiddenChats
 import InputDataUI
 import PlatformServices
 import LoomCore
@@ -147,7 +148,7 @@ class PeerInfoArguments<Context: AccountContextProtocol> {
     func enableTranslate() {
         let navigation = pullNavigation()
         let previousChat = PeerInfoUIHooks.shared.isChatControllerForPeer(navigation?.previousController, peerId, false) ? navigation?.previousController : nil
-        if FeatureHiddenChatsHooks.context(for: context.account).current.opensWithoutHistory(peerId) {
+        if HiddenChatsContext.context(for: context.account).current.opensWithoutHistory(peerId) {
             if let previousChat { PeerInfoUIHooks.shared.triggerChatTranslation(previousChat) }
         } else {
             _ = updateChatTranslationStateInteractively(engine: context.engine, peerId: peerId) {
