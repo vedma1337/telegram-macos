@@ -361,6 +361,7 @@ final class PortableHosts: HostProvider {
 
     func setAppearance(_ appearance: PlatformAppearance, of window: LoomHostWindow?) {}
     func useSystemGlass(in context: inout LoomUIContext, palette: @escaping () -> PlatformSurfacePalette) {}
+    func removeSystemGlass(from context: inout LoomUIContext) {}
     func symbol(_ name: String, color: PlatformColor, size: CGFloat, weight: LoomFontWeight) -> LoomPixelImage? { nil }
     func sizedLayer(_ layer: LoomHostLayer, resize: @escaping (CGSize) -> Void) -> LoomHostedLayer { LoomSizedLayer(layer, resize: resize) }
     func sizedLayer(_ content: LayerContent) -> LoomHostedLayer { LoomSizedLayer(content) }

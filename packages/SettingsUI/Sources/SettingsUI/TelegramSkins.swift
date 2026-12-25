@@ -520,10 +520,7 @@ public final class TelegramSkins {
         let style = package.style
         let themes = themes ?? themeStyles(package)
         (base.theme.isDark ? themes.night : themes.day).apply(to: &context.theme)
-        if style?.glass == "flat" || style?.glass == "classic" {
-            context.makeGlass = nil
-            context.makeGlassGroup = nil
-        }
+        if style?.glass == "flat" || style?.glass == "classic" { Hosts.current.removeSystemGlass(from: &context) }
         return context
     }
 

@@ -126,6 +126,7 @@ private final class HandlerPlugin: PointerPlugin {
     func controlClickHandled() { Window.lastHandledControlClickTimestamp = PlatformClock.now }
 
     func useSystemGlass(in context: inout LoomUIContext, palette: @escaping () -> PlatformSurfacePalette) { context.makeGlass = { Platform.current.glass.loomSurface($0, palette: palette) } }
+    func removeSystemGlass(from context: inout LoomUIContext) { (context.makeGlass, context.makeGlassGroup) = (nil, nil) }
     func picture(_ image: LoomImage) -> PlatformImage { PlatformImage(image.nsImage) }
     func widgetSurface(_ view: LoomView) -> LoomView & PlatformWidgetSurface { view }
     func routeFocusedEvents(_ route: @escaping (LoomView) -> (PlatformInputEvent) -> Bool) { LoomView.focusedEventRoute = { view in { route(view)($0) } } }
