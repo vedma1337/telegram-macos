@@ -99,10 +99,6 @@ private enum AppActionHandlers {
         if #available(macOS 10.15, *) { return (context as! AccountContext).walletContext != nil }
         return false
     }
-
-    static func downloadAndApplyCloudTheme(_ context: any AccountContextProtocol, _ input: (TelegramTheme, ColorPalette?, Bool)) -> Signal<Never, Void> {
-        Telegram.downloadAndApplyCloudTheme(context: context as! AccountContext, theme: input.0, palette: input.1, install: input.2)
-    }
 }
 
 func installAppActions() {
@@ -240,7 +236,6 @@ private func installSettingsAppActions() {
             return state.balance.currentValue
         } |> distinctUntilChanged
     }
-    AppActions.register(.settingsDownloadAndApplyCloudTheme, AppActionHandlers.downloadAndApplyCloudTheme)
 }
 
 private func installPeerInfoAppActions() {

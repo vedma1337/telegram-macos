@@ -67,6 +67,9 @@ open class AppContext<Shared: AppShared & SharedAccountContextProtocol>: Account
         account.callSessionManager.updateVersions(versions: .supported)
         connectReactions()
         observeChatThemes()
+        subscriptions.add(followCloudTheme(account: account, accountManager: sharedContext.accountManager, apply: { [account] in
+            AppCloudTheme.apply($0, install: $1, account: account, accountManager: sharedContext.accountManager).start()
+        }))
         if !isExternal {
             subscriptions.add(CacheStorageEnforcement.enforce(mediaBox: postbox.mediaBox, accountManager: sharedContext.accountManager))
             observeFreeSpace()

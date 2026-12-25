@@ -30,7 +30,7 @@ let package = Package(
     name: "AppWiring",
     platforms: [.macOS(.v10_13)],
     products: [.library(name: "AppWiring", targets: ["AppWiring"])],
-    dependencies: (portableOnly ? [.package(name: "BoundedInflate", path: "../BoundedInflate")] : []) + [.package(name: "LoomAppKit", path: "../LoomAppKit"), .package(name: "ChatHeaderPanels", path: "../ChatHeaderPanels"), .package(name: "InputView", path: "../InputView"), .package(name: "LockdownMode", path: "../LockdownMode"), .package(name: "Loom", path: "../Loom"), .package(name: "LoomStore", path: "../LoomStore"), .package(name: "OnDeviceSpeech", path: "../OnDeviceSpeech"), .package(name: "TelegramCoreBackend", path: "../TelegramCoreBackend")] + deps.map { .package(name: $0.0, path: $0.1) },
+    dependencies: (portableOnly ? [.package(name: "BoundedInflate", path: "../BoundedInflate"), .package(name: "LoomCompilerXPC", path: "../LoomCompilerXPC")] : []) + [.package(name: "LoomAppKit", path: "../LoomAppKit"), .package(name: "ChatHeaderPanels", path: "../ChatHeaderPanels"), .package(name: "InputView", path: "../InputView"), .package(name: "LockdownMode", path: "../LockdownMode"), .package(name: "Loom", path: "../Loom"), .package(name: "LoomStore", path: "../LoomStore"), .package(name: "OnDeviceSpeech", path: "../OnDeviceSpeech"), .package(name: "TelegramCoreBackend", path: "../TelegramCoreBackend")] + deps.map { .package(name: $0.0, path: $0.1) },
     targets: [
         .target(name: "AppWiring", dependencies: [
             .product(name: "WindowChrome", package: "LoomAppKit"),
@@ -42,7 +42,7 @@ let package = Package(
     ] + (portableOnly ? [
         .testTarget(name: "AppWiringTests", dependencies: [
             "AppWiring",
-            .product(name: "ContentDigest", package: "BoundedInflate"), .product(name: "LoomUpdates", package: "LoomStore"), .product(name: "InlineStickers", package: "InlineStickerLayer"), .product(name: "LockdownDialogs", package: "LockdownMode"), .product(name: "LockdownMode", package: "LockdownMode"), .product(name: "LoomCompiler", package: "Loom"), .product(name: "LoomCore", package: "Loom"), .product(name: "LoomNavigation", package: "Loom"),
+            .product(name: "ContentDigest", package: "BoundedInflate"), .product(name: "LoomUpdates", package: "LoomStore"), .product(name: "InlineStickers", package: "InlineStickerLayer"), .product(name: "LockdownDialogs", package: "LockdownMode"), .product(name: "LockdownMode", package: "LockdownMode"), .product(name: "LoomCompiler", package: "Loom"), .product(name: "LoomCompilerServer", package: "LoomCompilerXPC"), .product(name: "LoomCompilerXPC", package: "LoomCompilerXPC"), .product(name: "LoomCore", package: "Loom"), .product(name: "LoomNavigation", package: "Loom"),
             .product(name: "LoomUI", package: "Loom"), .product(name: "TelegramEngineBackend", package: "TelegramCoreBackend"),
         ] + testDependencies),
     ] : [])

@@ -186,6 +186,7 @@ public enum AppHooks {
             }, openBank: { _ in }, openPhoneNumber: nil, openTonAddress: nil, confirm: true)
         }
         AppActions.register(.featureOpenQrStudio) { showQrStudio(context: $0, peerId: $1.0, morphSource: $1.1, analyticsContext: $1.2) }
+        AppActions.register(.settingsDownloadAndApplyCloudTheme) { AppCloudTheme.apply($1.0, palette: $1.1, install: $1.2, account: $0.account, accountManager: $0.sharedContext.accountManager) }
         AppActions.register(.dataUsageClearWidgetStorage) { HTMLWidgetStorage.shared.removeAll(basePath: $0.account.basePath, peerId: $1) }
     }
 

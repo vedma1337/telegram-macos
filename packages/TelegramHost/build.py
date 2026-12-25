@@ -20,7 +20,7 @@ FFMPEG = ROOT / "core-xprojects/ffmpeg/build"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "tools/package-app"))
 from package import app_information
-HELPERS = {"DocumentXPC": ["DocumentService", "DocumentFastService"], "ImageDecodeXPC": ["ImageDecodeService"], "MediaDecodeXPC": ["MediaDecodeService", "MediaDecodeStandbyService"], "ModelPreviewUI": ["ModelPreviewService"], "TelegramXPC": ["LottieRenderService"]}
+HELPERS = {"DocumentXPC": ["DocumentService", "DocumentFastService"], "ImageDecodeXPC": ["ImageDecodeService"], "LoomCompilerXPC": ["LoomCompileService"], "MediaDecodeXPC": ["MediaDecodeService", "MediaDecodeStandbyService"], "ModelPreviewUI": ["ModelPreviewService"], "TelegramXPC": ["LottieRenderService"]}
 
 
 def run(*command, cwd=PACKAGE, output=None, **environment):
@@ -45,10 +45,11 @@ def build_helper(output, jobs, package, name, suffix=""):
 
 
 def build_windows_helper(output, jobs):
-    build_helper(output, jobs, "ModelPreviewUI", "ModelPreviewService", ".exe")
+    for package, name in (("LoomCompilerXPC", "LoomCompileService"), ("ModelPreviewUI", "ModelPreviewService")):
+        build_helper(output, jobs, package, name, ".exe")
     runtime = next((Path(path) for path in os.get_exec_path() if (Path(path) / "swiftCore.dll").is_file()), None)
     if runtime is None:
-        sys.exit("Add the Swift runtime folder to PATH to build ModelPreviewService")
+        sys.exit("Add the Swift runtime folder to PATH to build the helpers")
     for library in runtime.glob("*.dll"):
         shutil.copy2(library, output)
 
@@ -101,7 +102,8 @@ def main():
     run("swift", "build", *(["--build-tests"] if options.test else []), *flags, **folders)
     output = Path(run("swift", "build", *flags, "--show-bin-path", output=subprocess.PIPE, **folders).strip())
     (output / "Info.plist").write_bytes(plistlib.dumps(app_information(PACKAGE, options.configuration.capitalize())))
-    resources = [*(ROOT / "Resources/tgs").rglob("*.tgs"), *(file for folder in ("notifies", "premium", "sounds") for file in (ROOT / "Resources" / folder).glob("[!.]*")), *(ROOT / "Resources/data" / name for name in ("PhoneCountries.txt", "builtin-wallpaper-svg", "mime-types.txt", "countries")), ROOT / "Telegram-Mac/Assets.xcassets/AppIcon.appiconset/Logo_64.png"]
+    run(sys.executable, "-B", ROOT / "skins/pack.py", "--official", cwd=ROOT)
+    resources = [ROOT / "skins/OfficialSkins", *(ROOT / "Resources/tgs").rglob("*.tgs"), *(file for folder in ("notifies", "premium", "sounds") for file in (ROOT / "Resources" / folder).glob("[!.]*")), *(ROOT / "Resources/data" / name for name in ("PhoneCountries.txt", "builtin-wallpaper-svg", "mime-types.txt", "countries")), ROOT / "Telegram-Mac/Assets.xcassets/AppIcon.appiconset/Logo_64.png"]
     files = [ROOT / "Telegram-Mac/en.lproj", *resources]
     if system == "Windows":
         build_windows_helper(output, options.jobs)

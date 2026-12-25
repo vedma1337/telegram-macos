@@ -9,7 +9,7 @@ import LoomTools
 #endif
 import SettingsUI
 
-private let appStamp: AppStamp = {
+let appStamp: AppStamp = {
     let contents = Bundle.main.bundlePath + "/Contents"
     return AppStamp(programs: ((try? FileManager.default.contentsOfDirectory(atPath: contents + "/MacOS")) ?? []).map { contents + "/MacOS/" + $0 }
         + [contents + "/Frameworks/SharedCore.framework/Versions/Current/SharedCore"])
@@ -46,15 +46,10 @@ private var loomUpdatesSource: AppScreenUpdates.Source? {
 let loomScreenUpdates = AppScreenUpdates(resolver: telegramLoomUI.resolver, stamp: appStamp, source: loomUpdatesSource, verify: loomUpdatesVerify) { appDelegate?.activeContext(for: nil) }
 
 func installLoomUpdates() {
-    TelegramSkins.verify = { bytes, signature in
-        guard let key = appStamp.publicKey.flatMap({ Data(base64Encoded: $0) }), key.count == 32, signature.count == 64 else { return false }
-        return loomUpdatesVerify(Data("Telegram macOS Official Skin v1\0".utf8) + bytes, signature, key)
-    }
     #if !APP_STORE
     TelegramSkins.snapshotContext = { (telegramLoomUI.context, LoomEditorTools.themes) }
     #endif
-    TelegramSkins.launchStamp = { appStamp.launch }
-    TelegramSkins.shared.install(telegramLoomUI.resolver, makeImage: PlatformImage.straightRGBA)
+    AppSkins.install(resolver: telegramLoomUI.resolver, stamp: appStamp, makeImage: PlatformImage.straightRGBA, verify: loomUpdatesVerify)
     loomScreenUpdates.prelude.restoresStaleLaunchIndex = TelegramSkins.restoresStaleLaunchPackage
     #if DEBUG
     loomScreenUpdates.prelude.checkout = { LoomScreenSource.liveDocuments?.revisions.snapshot(for: $0) == nil ? nil : LoomLiveRegistry.shared?.sourceURL(for: $0) }
