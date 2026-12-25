@@ -12,21 +12,16 @@ func integer(value, separator) {
 
 func trimFraction(digits) = endsWith(digits, "0") ? trimFraction(substring(digits, 0, count(digits) - 1)) : digits
 
-func gramParts(nanotons, groupingSeparator) {
+func gramAmount(nanotons, groupingSeparator, decimalSeparator, precision) {
     let amount = str(nanotons)
     let negative = startsWith(amount, "-")
     let digits = negative ? substring(amount, 1) : amount
     let split = max(0, count(digits) - 9)
     let whole = split == 0 ? "0" : substring(digits, 0, split)
     let fullFraction = padStart(substring(digits, split), 9, "0")
-    let shortFraction = trimFraction(substring(fullFraction, 0, 2))
+    let shortFraction = trimFraction(substring(fullFraction, 0, precision))
     let fraction = whole == "0" && shortFraction == "" ? trimFraction(fullFraction) : shortFraction
-    return ["whole": (negative ? "-" : "") + grouped(whole, groupingSeparator), "fraction": fraction]
-}
-
-func grams(nanotons, groupingSeparator, decimalSeparator) {
-    let parts = gramParts(nanotons, groupingSeparator)
-    return parts.whole + (parts.fraction == "" ? "" : decimalSeparator + parts.fraction)
+    return (negative ? "-" : "") + grouped(whole, groupingSeparator) + (fraction == "" ? "" : decimalSeparator + fraction)
 }
 
 func sliderSteps(minimum, limit) = filter([minimum, 10, 50, 100, 500, 1000, 2000, 5000, 7500, 10000], step => step < limit) + [limit]

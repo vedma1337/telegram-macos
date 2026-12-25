@@ -1,0 +1,13 @@
+test "An amount of GRAM is grouped and cut to the asked digits" {
+    expect(gramAmount("1234567890123", ",", ".", 2) == "1,234.56")
+    expect(gramAmount("-1234567890123", " ", ",", 1) == "-1 234,5")
+    expect(gramAmount("5000000000", ",", ".", 2) == "5")
+    expect(gramAmount(1200000000, ",", ".", 9) == "1.2")
+}
+
+test "An amount that would read as zero keeps all its digits" {
+    expect(gramAmount("1", ",", ".", 2) == "0.000000001")
+    expect(gramAmount("1000000", ",", ".", 2) == "0.001")
+    expect(gramAmount("1000000001", ",", ".", 2) == "1")
+    expect(gramAmount("0", ",", ".", 2) == "0")
+}
