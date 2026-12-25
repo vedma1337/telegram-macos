@@ -1,4 +1,5 @@
 import AppWiring
+import ChatExportUI
 import ChatModeTypes
 import FeatureNavigation
 import Foundation
@@ -317,5 +318,13 @@ final class LibraryWiringTests: WiringTestCase {
         XCTAssertEqual(left, [0])
         libraries.callAction("navigate.back", [], LoomCall(trust: .app) { _, _ in })
         XCTAssertEqual(left, [0])
+    }
+
+    func testTheBarOfARunningExportLeavesTheChatInPlace() throws {
+        let context = try account()
+        startChatExport(context: context, peerId: PeerId(42), peerTitle: "Design", settings: ChatExportSettings(mediaTypes: [], sizeLimit: 0, path: try folder().path, encrypted: false))
+        let bar = try XCTUnwrap(navigation.headerOwners[.additional] as? LoomEmbeddedScreen).view
+        XCTAssertGreaterThan(bar.frame.height, 20)
+        XCTAssertLessThan(bar.frame.height, 100)
     }
 }
