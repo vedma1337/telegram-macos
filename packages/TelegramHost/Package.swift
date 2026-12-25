@@ -104,6 +104,8 @@ let package = Package(
             "TelegramStart",
             .product(name: "ApiCredentials", package: "ApiCredentials"),
             .product(name: "AppWiring", package: "AppWiring"),
+            .product(name: "ChatModeTypes", package: "ChatModeTypes"),
+            .product(name: "ChatUI", package: "ChatUI"),
             .product(name: "FeatureNavigation", package: "FeatureNavigation"),
             .product(name: "FeatureScreensUI", package: "FeatureScreensUI"),
             .product(name: "HiddenChats", package: "HiddenChats"),

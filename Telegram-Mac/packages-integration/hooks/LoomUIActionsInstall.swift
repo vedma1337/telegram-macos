@@ -56,13 +56,6 @@ let telegramLoomLibraries: LoomLibraries = {
         return ((context?.loomUI ?? telegramLoomUI).context, LoomMediaControl.menuFactory(context))
     }))
 
-    libraries.implementAction("app.exportTheme") { args, _ in
-        let palette = theme.colors.withUpdatedWallpaper(theme.wallpaper.paletteWallpaper)
-        guard let name = args.first?.asString else { return exportPalette(palette: palette.withUpdatedName(theme.cloudTheme?.title ?? palette.name)) }
-        exportPalette(palette: palette.withUpdatedName(name)) { path in
-            if let path { Platform.current.workspace.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
-        }
-    }
     accountAction("app.pickQuickReaction") { context, args, call in
         guard let id = args.first?.text, let anchor = (call.origin as? LoomView)?.popoverAnchor(id: id) else { return }
         let picked: (TelegramMediaFile) -> Void = { file in
@@ -78,18 +71,6 @@ let telegramLoomLibraries: LoomLibraries = {
         }
     }
     accountAction("navigate.faq") { context, _, _ in openFaq(context: context) }
-    accountAction("navigate.forward") { context, args, call in
-        let parts = args[0].text.split(separator: ":").map(String.init)
-        guard parts.count >= 3, let peer = Int64(parts[1]).map(PeerId.init) else { return }
-        let origin = (call.ownerScreen?.analyticsContext ?? Analytics.shared.unresolvedContext()).restricting(peerId: peer)
-        let lifetime = origin.beginPresentation()
-        defer { lifetime.end() }
-        if parts[0] == "message", parts.count == 4, let namespace = Int32(parts[2]), let id = Int32(parts[3]) {
-            context.pushChat(peer, focus: .init(messageId: MessageId(peerId: peer, namespace: namespace, id: id)), analyticsContext: origin)
-        } else if parts[0] == "story", parts.count == 3, let id = Int32(parts[2]) {
-            StoryModalController.ShowSingleStory(context: context, storyId: .init(peerId: peer, id: id), initialId: nil, analyticsContext: origin, waiting: ambientInlineWait(context.window))
-        }
-    }
     accountAction("navigate.aiChat") { context, _, _ in openAIAssistantChat(context) }
     accountAction("navigate.plugins") { context, _, _ in SettingsPluginHooks.open?(context) }
     accountAction("navigate.loomDeveloper") { context, _, _ in if DeveloperLoomTools.showsInGeneralSettings { LoomDeveloperWindow.open(context: context) } }

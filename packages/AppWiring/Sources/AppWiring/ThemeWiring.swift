@@ -1,6 +1,7 @@
 import ChatListUI
 import ColorPalette
 import DataUsageUI
+import FeatureNavigation
 import Foundation
 import InputDataUI
 import LoomCore
@@ -84,6 +85,15 @@ public enum AppTheme {
         TelegramLoomImages.Host(specs: imageSpecs.merging(specs) { $1 }, fallbacks: {
             [ChatListRowItem.namedImages(icons: $1), NetworkUsageLoomImages.named($0), StorageUsageLoomImages.named()]
         }, custom: { image($0, presentation: $1) ?? custom($0, $1) }, symbol: { symbolImage($0, colors: $1) })
+    }
+
+    static func export(named name: String?) {
+        let palette = theme.colors.withUpdatedWallpaper(theme.wallpaper.paletteWallpaper).withUpdatedName(name ?? theme.cloudTheme?.title ?? theme.colors.name)
+        let file = NSTemporaryDirectory() + "tmac.palette"
+        try? palette.toString.write(to: URL(fileURLWithPath: file), atomically: true, encoding: .utf8)
+        FeatureFilePanelsHooks.savePanel(file: file, ext: "palette", for: InputDataUIHooks.shared.mainWindow(), defaultName: "\(palette.name).palette") { path in
+            if name != nil, let path { Platform.current.workspace.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+        }
     }
 
     public static func preview(_ palette: ColorPalette, wallpaper: Wallpaper, backgroundMode: TableBackgroundMode) -> LoomPixelImage {
