@@ -47,32 +47,6 @@ extension inAppLink: @retroactive SettingsSearchInAppLinkValue {
 }
 extension PeerInfoSession: @retroactive SettingsPeerInfoController {}
 
-final class SettingsAutoremoveCallbackObject: ShareObject, ShareAutoDeletionPicker {
-    private let callback: ([PeerId]) -> Signal<Never, NoError>
-    let autoDeletionTimeout: Int32
-    init(_ context: AccountContext, currentValue: Int32, callback: @escaping ([PeerId]) -> Signal<Never, NoError>) {
-        self.autoDeletionTimeout = currentValue
-        self.callback = callback
-        super.init(context)
-    }
-
-    override var hasCaptionView: Bool {
-        return false
-    }
-    override var blockCaptionView: Bool { true }
-    override var hasFolders: Bool { false }
-    override func perform(to peerIds: [PeerId], threadId: Int64?, comment: ChatTextInputState? = nil, sendPaidMessageStars: [PeerId: StarsAmount] = [:]) -> Signal<Never, String> {
-        return callback(peerIds) |> castError(String.self)
-    }
-
-    override var alwaysEnableDone: Bool {
-        return true
-    }
-    override func possibilityPerformTo(_ peer: Peer) -> Bool {
-        !peer.isSecretChat && !peer.isBot && (peer.isUser || peer.groupAccess.canEditGroupInfo)
-    }
-}
-
 func installSettingsUIHooks() {
     var hooks = SettingsHooks(themePreviewPNG: { Platform.current.pngData(AppTheme.preview($0, wallpaper: $1, backgroundMode: $2)) }, executeInAppLink: { url in
         if let link = url as? inAppLink { execute(inapp: link) }

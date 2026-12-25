@@ -104,6 +104,11 @@ public extension LoomAppDataAccountHooks {
                 view.showMenu(items, event: Platform.current.input.currentEvent.flatMap { $0.hostWindow === view.hostWindow && $0.kind == .mouseUp ? $0 : nil })
             })
         } }
+        recommendation = PeerRecommendation.record
+        pickAutoremoveChats = { [weak context] timeout, apply in
+            guard let context else { return }
+            LoomScreens.present("share.modal", context: context, native: ["share": AutoDeletionShare(context, timeout: timeout, apply: apply)], window: context.window)
+        }
         copyPollText = { text, entities in
             if !copyPollTextWithEmoji(text, entities: entities) { Platform.current.pasteboard.copy(text) }
         }

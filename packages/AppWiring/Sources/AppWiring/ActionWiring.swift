@@ -133,6 +133,7 @@ public enum AppHooks {
         VideoRecorderPresentationHooks.shared = videoRecorderPresentationHooks()
         ChatHistoryUIHooks.install(history)
         PeerModerationHooks.install(moderation)
+        LockdownChatNavigationHooks.isOpen = { context, peerId in context.bindings.rootNavigation().stack.contains { chatSession($0)?.chatLocation.peerId == peerId } }
         AppActions.register(.chatInterfaceNewsFeedEnabled) { context, _ in newsFeedEnabled(context: context) }
         register(.linkPreview, or: nil) { context, preview in
             context.loomAppData.linkPreview(existing: preview.existingURL) { [weak preview] url, webpage in
