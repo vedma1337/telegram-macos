@@ -46,6 +46,7 @@ public final class TelegramStart {
         window = PortableWindow(size: size)
         window.backingScaleFactor = System.backingScale
         window.root.addSubview(screenScale)
+        _ = AppInterfaceDirection.follow()
         let hide = { Platform.current.application.hide() }
         var menuKeys: [KeyboardKey: () -> Void] = [.Q: { Platform.current.application.terminate() }, .M: hide]
         #if os(macOS)
