@@ -33,7 +33,7 @@ func installAppLinks() {
     #else
     links.update = { appDelegate?.checkForUpdates($0) }
     #endif
-    links.isClosed = { $0.isExternal && !isExternalChatOpen($0.concrete) }
+    links.isClosed = { $0.isExternal && appDelegate?.supportAccountContextValue?.chats.isOpen($0) != true }
     installLinks(links)
 }
 

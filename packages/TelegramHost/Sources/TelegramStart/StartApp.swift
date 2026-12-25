@@ -33,6 +33,7 @@ final class StartApp {
     private let shared: StartShared
     private let navigation: LoomNavigationHost
     let libraries: StartLibraries
+    let chats = StartChatWindows.make()
     private let settings = UserDefaults.settings
     private let subscriptions = DisposableSet()
     private var memory: MemoryPressureMonitor?
@@ -70,11 +71,13 @@ final class StartApp {
         var openings = AppLinks(window: { [window] in window })
         openings.accounts = { [weak self] in self?.context.map { [$0] } ?? [] }
         openings.loginCode = { [weak self] in self?.signIn?.applyExternalLoginCode($0) }
+        openings.isClosed = { [chats] in $0.isExternal && !chats.isOpen($0) }
         installLinks(openings)
-        StartChat.install()
-        installCalls(shared: { [shared] in shared }, accountContext: { id in StartContext.current.flatMap { $0.account.id == id ? $0 : nil } }, activeWindow: { [window] in window })
+        chats.register()
+        StartChat.install(chats)
+        installCalls(shared: { [shared] in shared }, accountContext: StartContext.current(for:), activeWindow: { [window] in window })
         HiddenChatsCoordinator.shared.install(rootPath: folder.url.path, accountManager: shared.accountManager, isPasscodeLocked: shared.isPasscodeLocked, context: { [weak self] in self?.context },
-                                              showEmptyPage: { [weak self] in self?.main?.showEmptyPage(isPrivate: $0) })
+                                              showEmptyPage: { [weak self] in self?.main?.showEmptyPage(isPrivate: $0) }, closeWindows: { [chats] in chats.close(peerIds: $0, accountId: $1) })
         TelegramUtilsHooks.install(TelegramUtilsHooks(isLite: { [shared] in shared.isLite($0) }))
         KeyboardShortcutsCatalog.install()
         window.rootController = navigation
@@ -129,7 +132,7 @@ final class StartApp {
         subscriptions.add((accounts.states |> map { $0.primary } |> distinctUntilChanged(isEqual: { $0 === $1 }) |> deliverOnMainQueue).start(next: { [weak self] in self?.show($0, first: screen, state: state) }))
         memory = MemoryPressureMonitor(accounts: { [weak shared] in shared })
         accounts.start()
-        var lock = AppLock.Host(windows: { [shared] in shared.openWindows }, hideContent: { [weak self] in self?.main?.hide($0) }, erase: folder.erase)
+        var lock = AppLock.Host(windows: { [chats, shared] in chats.contexts + shared.openWindows }, hideContent: { [weak self] in self?.main?.hide($0) }, erase: folder.erase)
         lock.relaunches = folder.relaunches
         lock.didChange = { [weak self] in
             self?.presence?.update()

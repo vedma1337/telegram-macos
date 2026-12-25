@@ -72,12 +72,6 @@ func registerWalletAction<Input>(_ action: AppAction<Input, Void>, _ handler: @e
     }
 }
 
-func isExternalChatOpen(_ context: AccountContext) -> Bool {
-    var isOpen = false
-    appDelegate?.supportAccountContextValue?.enumerateExternalChatContext { if $0 === context { isOpen = true } }
-    return isOpen
-}
-
 @available(macOS 10.15, *)
 func refreshedWalletBalance(_ wallet: WalletContext) -> Signal<Int64?, NoError> {
     Signal { subscriber in
@@ -157,11 +151,6 @@ func installAppActions() {
 }
 
 private func installChatListAppActions() {
-    AppActions.register(.chatListOpenPeerInNewWindow) { context, peerId in
-        let context = context.concrete
-        confirmLockdownChat(context: context, peerId: peerId) { appDelegate?.supportAccountContextValue?.openChat(peerId: peerId, parent: context) }
-    }
-    AppActions.register(.featureExternalContext) { appDelegate?.supportAccountContextValue?.getExternalContext(peerId: $1, accountId: $0.account.id) }
     AppActions.register(.chatListCrashReportCard) { context, _ in makeChatListCrashReportCard(context) }
 }
 
@@ -327,7 +316,6 @@ private func installPeerInfoAppActions() {
 }
 
 private func installGroupCallScreenAppActions() {
-    AppActions.register(.groupCallIsExternalChatOpen) { context, _ in isExternalChatOpen(context.concrete) }
     AppActions.register(.groupCallShowReactionsWindow) { context, input in
         ReactionsWindowController(context.concrete, peerId: input.0, selectedItems: [], react: input.1, onClose: input.2, presentation: input.3, name: input.4, moveTop: true, parentWindow: input.5 as? HandlerWindow).show(input.6)
     }

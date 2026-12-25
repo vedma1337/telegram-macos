@@ -50,7 +50,7 @@ func installChatUIHooks() {
     hooks.showSingleStory = { StoryModalController.ShowSingleStory(context: $0.concrete, storyId: $1, initialId: $2, emptyCallback: $3, analyticsContext: $4, waiting: ambientInlineWait($0.window)) }
     hooks.updateForumSidebarPane = { context, owner, controller, open in
         if context.isExternal {
-            appDelegate?.supportAccountContextValue?.setForumSidebar(context: context.concrete, owner: owner, controller: controller, open: open)
+            appDelegate?.supportAccountContextValue?.chats.setForumSidebar(context: context.concrete, owner: owner, controller: controller, open: open)
             return
         }
         appDelegate?.enumerateApplicationContexts { applicationContext in

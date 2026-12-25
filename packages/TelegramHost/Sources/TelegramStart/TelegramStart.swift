@@ -17,7 +17,7 @@ public final class TelegramStart {
     public let window: PortableWindow
     public var unopened: String? { app?.unopened }
     private let screenScale = StartScale(frame: .zero)
-    private var app: StartApp?
+    private(set) var app: StartApp?
     private var lock: StartLock?
     private var waiting: [(StartApp) -> Void] = []
 
@@ -45,7 +45,7 @@ public final class TelegramStart {
         window = PortableWindow(size: size)
         window.backingScaleFactor = System.backingScale
         window.root.addSubview(screenScale)
-        StartMenuKeys.install(in: window, quit: { Platform.current.application.terminate() }, minimize: { Platform.current.application.hide() })
+        StartMenuKeys.install(in: window)
         let open = { [unowned self] (encryption: ValueBoxEncryptionParameters) in
             let app = StartApp(folder, encryption: encryption, window: window, scale: screenScale.scale, isDark: isDark, usesTestServers: usesTestServers, language: language, warn: warn)
             self.app = app
