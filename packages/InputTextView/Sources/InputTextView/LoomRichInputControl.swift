@@ -231,7 +231,7 @@ public final class LoomRichInputControl: LoomSecretInput, LoomHostProvider, Loom
             if let measurementWidth = measurementWidth(field) {
                 let width = measurementWidth.resolve(availableWidth: maxWidth)
                 if style.text.isEmpty { return CGSize(width: maxWidth, height: 0) }
-                let inputTheme = field["appearance"]?.asString == "dark" ? TelegramThemeHooks.shared.darkAppearance().inputTheme : theme.inputTheme
+                let inputTheme = field["appearance"]?.asString == "dark" ? darkAppearance.inputTheme : theme.inputTheme
                 let state = ChatTextRecords.state(style.text, options["entities"])
                 let editor = InputEditingSession(size: .zero)
                 editor.inputTheme = inputTheme
@@ -437,7 +437,7 @@ public final class LoomRichInputControl: LoomSecretInput, LoomHostProvider, Loom
         let appearanceChanged = self.darkAppearance != darkAppearance
         if appearanceChanged {
             self.darkAppearance = darkAppearance
-            textView.inputView.appearance = darkAppearance ? TelegramThemeHooks.shared.darkAppearance().colors.appearance : nil
+            textView.inputView.appearance = darkAppearance ? darkAppearance.colors.appearance : nil
         }
         if plainGrowing {
             textView.allowsContentMutation = { [weak element] in element?.style.disabled == false }
@@ -513,7 +513,7 @@ public final class LoomRichInputControl: LoomSecretInput, LoomHostProvider, Loom
             emoji: fieldColor("emojiTint")
         )
         let paletteChanged = paletteKey != palette
-        let baseTheme = darkAppearance ? TelegramThemeHooks.shared.darkAppearance().inputTheme : theme.inputTheme
+        let baseTheme = darkAppearance ? darkAppearance.inputTheme : theme.inputTheme
         let fontSize: CGFloat
         switch field["editorFont"]?.asString {
         case "theme": fontSize = baseTheme.fontSize
