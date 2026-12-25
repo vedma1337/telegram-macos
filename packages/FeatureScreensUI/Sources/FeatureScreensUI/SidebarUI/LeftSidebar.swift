@@ -12,6 +12,7 @@ import SwiftSignalKit
 import TelegramContext
 import TelegramCore
 import TelegramTheme
+import TelegramUtils
 import FoundationUtils
 
 final class LeftSidebarSession {
