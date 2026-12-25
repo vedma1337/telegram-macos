@@ -29,7 +29,10 @@ final class VideoChatWiringTests: WiringTestCase {
     }
 
     private func openGroup() throws -> WiredAccount {
-        let context = try account()
+        let context = try account(), shared = context.sharedContext
+        let opened = { [account = context.account] (_: AccountEntry) -> Signal<AccountResult, NoError> in .single(.authorized(account)) }
+        shared.openAccounts(with: OpenAccounts.Host(open: opened, openSignIn: opened, setup: { _ in }, cleanup: { .complete() }, signsInToTest: true))
+        shared.openAccounts.start()
         var stored = false
         _ = (context.account.postbox.transaction { [group, call] in
             $0.updatePeersInternal([group], update: { _, updated in updated })
