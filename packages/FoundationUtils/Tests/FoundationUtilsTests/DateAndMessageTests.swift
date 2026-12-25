@@ -30,8 +30,8 @@ final class DateAndMessageTests: XCTestCase {
 
     func testDatesNameNearDaysAcrossNewYear() throws {
         DateUtils.setDateLocalizationFunc { "<\($0)>" }
-        func time(_ year: Int, _ month: Int, _ day: Int) throws -> Int {
-            Int(try XCTUnwrap(Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day, hour: 12, minute: 5))).timeIntervalSince1970)
+        func time(_ year: Int, _ month: Int, _ day: Int) throws -> time_t {
+            time_t(try XCTUnwrap(Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day, hour: 12, minute: 5))).timeIntervalSince1970)
         }
         let clock = DateUtils.uses12hFormat() ? "12:05 PM" : "12:05"
         for year in [2025, 2027, 2029] {
