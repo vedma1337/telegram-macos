@@ -47,8 +47,6 @@ func installChatUIHooks() {
     hooks.pushPeerInfo = { source, context, peerId, threadInfo, stories, mediaMode, albumId, origin in
         PeerInfoSession.push(navigation: source?.navigationController ?? context.bindings.rootNavigation(), context: context.concrete, peerId: peerId, threadInfo: threadInfo, stories: stories, mediaMode: mediaMode, albumId: albumId, analyticsContext: origin)
     }
-    hooks.appIsLocked = { appDelegate.map { $0.lock.map { $0.states |> map(\.isScreenLocked) |> distinctUntilChanged } ?? .single(false) } }
-    hooks.appIsLockedValue = { appDelegate.map { $0.lock?.state.isLocked ?? false } }
     hooks.showSingleStory = { StoryModalController.ShowSingleStory(context: $0.concrete, storyId: $1, initialId: $2, emptyCallback: $3, analyticsContext: $4, waiting: ambientInlineWait($0.window)) }
     hooks.updateForumSidebarPane = { context, owner, controller, open in
         if context.isExternal {

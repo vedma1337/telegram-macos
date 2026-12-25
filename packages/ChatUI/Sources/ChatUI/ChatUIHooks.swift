@@ -81,8 +81,6 @@ public struct ChatUIHooks {
     public var updateForumSidebarPane: ((any AccountContextProtocol, LoomScreenController, LoomScreenController?, Bool) -> Void)? = nil
     public var createGroupDirectly: (any AccountContextProtocol, [PeerId]) -> Void = { _, _ in }
     public var openSpamBot: (any AccountContextProtocol, @escaping (PeerId, Bool, MessageId?, ChatInitialAction?) -> Void) -> Void = { _, _ in }
-    public var appIsLocked: () -> Signal<Bool, NoError>? = { return nil }
-    public var appIsLockedValue: () -> Bool? = { return nil }
 
     public init() {}
 

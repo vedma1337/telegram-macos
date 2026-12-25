@@ -651,8 +651,7 @@ public final class ChatController<Context: AccountContextProtocol>: LoomPageSess
         let scroll = genericView.scroll
         let hasEntries = historyView?.filteredEntries.count ?? 0 > 1
         let checkScroll = self.historyState.isDownOfHistory && scroll.rect.minY == genericView.history.frame.height && hasEntries
-        let screenIsLocked = ChatUIHooks.shared.appIsLockedValue() ?? false
-        return checkScroll && !screenIsLocked && context.window.isKeyWindow
+        return checkScroll && !context.sharedContext.lockState.isLocked && context.window.isKeyWindow
     }
 
     var installedInteractiveReadingKey: ChatReadingHelpers.InteractiveReadingKey?
