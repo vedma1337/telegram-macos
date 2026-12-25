@@ -1,6 +1,7 @@
 import AppWiring
 import AuthUI
 import ChatListUI
+import ContentDigest
 import FeatureScreensUI
 import Foundation
 import InputDataUI
@@ -35,6 +36,7 @@ final class StartApp {
     private let libraries: StartLibraries
     private let settings = UserDefaults.settings
     private let subscriptions = DisposableSet()
+    private let stamp = AppStamp()
     private var memory: MemoryPressureMonitor?
     private var presence: AccountPresence?
     private var signIn: SignIn?
@@ -42,7 +44,9 @@ final class StartApp {
     private var main: MainWindow?
     private var notifications: StartNotifications?
     private var pages: LoomNavigationHost { main?.pages ?? navigation }
-    private lazy var environment = LoomUIEnvironment(themeKey: { ObjectIdentifier(theme) }, retheme: { $0.theme = AppTheme.loomTheme(theme) }) { [libraries] in libraries.context() }
+    private lazy var environment = LoomUIEnvironment(overrides: stamp.customizations(in: folder.url), requireSignatures: true, themeKey: { ObjectIdentifier(theme) }, retheme: { $0.theme = AppTheme.loomTheme(theme) }) { [libraries] in libraries.context() }
+
+    private lazy var screenUpdates = AppScreenUpdates(resolver: environment.resolver, stamp: stamp, source: .init(stamp, folder: folder.url), verify: { Ed25519.isValidSignature($1, for: $0, publicKey: $2) }) { StartContext.current }
 
     init(_ folder: StartFolder, encryption: ValueBoxEncryptionParameters, window: PortableWindow, scale: Signal<CGFloat, NoError>, isDark: Bool?, usesTestServers: Bool, language: AppLanguage, warn: @escaping (String) -> Void) {
         (self.folder, self.window, self.language, self.warn) = (folder, window, language, warn)
@@ -64,6 +68,9 @@ final class StartApp {
         NavigationBarStyle.makeContext = { [unowned self] in environment.refreshTheme() }
         LoomModals.makeContext = NavigationBarStyle.makeContext
         InputDataUIHooks.install(InputDataUIHooks(mainWindow: { [window] in window }, loomEnvironment: { [unowned self] _ in environment }, globalLinkExecutor: { globalLinkExecutor }))
+        screenUpdates.install()
+        screenUpdates.prelude.launch()
+        shared.accountReady = { [weak self] in self?.screenUpdates.accountReady() }
         TelegramPeerAvatars.install()
         installChatListActions()
         var openings = AppLinks(window: { [window] in window })

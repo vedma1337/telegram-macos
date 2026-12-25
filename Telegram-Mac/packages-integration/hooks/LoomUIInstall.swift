@@ -1,3 +1,4 @@
+import AppWiring
 import Postbox
 import TelegramUtils
 import TelegramMedia
@@ -228,10 +229,10 @@ func loomNativeLink(_ value: Any) -> Any {
 }
 
 func telegramLoomContext(_ selected: TelegramPresentationTheme, tracksTheme: Bool = true) -> LoomUIContext {
-    var context = LoomUIContext(theme: telegramLoomTheme(selected), localize: loomLocalized)
+    var context = LoomUIContext(theme: telegramLoomTheme(selected), localize: AppScreenUpdates.localized)
     #if DEBUG
     context.liveAppearance = LoomLiveRegistry.shared?.liveAppearance
-    context.localize = { LoomDebugEditor.checkoutLocalization($0) ?? loomLocalized($0) }
+    context.localize = { LoomDebugEditor.checkoutLocalization($0) ?? AppScreenUpdates.localized($0) }
     #endif
     context.theme.colors["themePreviewService"] = selected.chatServiceItemColor.cgColor
     context.theme.colors["themePreviewServiceSelected"] = selected.chatServiceItemColor.darker().cgColor
@@ -252,7 +253,7 @@ func telegramLoomContext(_ selected: TelegramPresentationTheme, tracksTheme: Boo
         if LoomLiveRegistry.shared != nil,
            let edited = formatLoomCheckoutString(key, args.map { $0.localizedArgument }, localized: LoomDebugEditor.checkoutLocalization) { return edited }
         #endif
-        if loomDownloadedString(key) != nil { return nil }
+        if AppScreenUpdates.string(key) != nil { return nil }
         return Value.localized(key, args)
     }
     context.makeNativeControl = { element, changed in
