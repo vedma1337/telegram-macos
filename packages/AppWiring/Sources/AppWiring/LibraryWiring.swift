@@ -371,7 +371,7 @@ public enum AppLibrary {
         libraries.implementAction("app.levelHaptic") { _, _ in Platform.current.haptics.perform(.levelChange, performanceTime: .default) }
         libraries.implement("format.currency") { args in
             guard (2 ... 3).contains(args.count), let amount = args[0].asInt else { return .null }
-            return .string(formatCurrencyAmount(Int64(amount), currency: args[1].text, trimZeros: args.last?.asBool == true))
+            return .string(formatCurrencyAmount(Int64(amount), currency: args[1].text, trimZeros: args.last == .bool(true)))
         }
         accountAction("navigate.savedChat") { context, args, _ in
             guard let threadId = args.first.flatMap({ Int64($0.text) }) else { return }
