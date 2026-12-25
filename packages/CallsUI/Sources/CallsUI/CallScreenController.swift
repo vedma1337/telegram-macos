@@ -13,14 +13,6 @@ import OnDeviceSpeech
 import InputDataUI
 import LoomCore; import LoomUI; import PlatformServices
 
-enum CallAsk {
-    static let palette = "call"
-
-    static func register() {
-        LoomAsk.palettes[palette] = { TelegramThemeHooks.shared.darkAppearance() }
-    }
-}
-
 func callScreen(_ result: PCallResult, source: WindowSource? = nil) {
     switch result {
     case let .samePeer(session), let .success(session): presentCallScreen(session, source: source)
@@ -29,7 +21,6 @@ func callScreen(_ result: PCallResult, source: WindowSource? = nil) {
 }
 
 private func presentCallScreen(_ session: PCallSession, source: WindowSource?) {
-    CallAsk.register()
     let account = session.account
     guard let sharedContext = session.sharedContext as? any PhoneCallScreenHost else { return }
     let ownContext: () -> (any AccountContextProtocol)? = { [weak session] in session?.accountContext }

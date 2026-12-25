@@ -895,6 +895,14 @@
       "events": {}, "ids": [], "roles": [], "sizes": {},
       "sample": "on: true, kind: .progress"
     },
+    "InputLevel": {
+      "family": "feedback", "version": 1, "protected": false,
+      "summary": "The row with the level of a microphone, from 0 to 1, in twenty segments.",
+      "parameters": ["value", "kind = \"standard\""],
+      "allowedValues": {"kind": ["standard", "progress"]},
+      "events": {}, "ids": [], "roles": ["staticText"], "sizes": {},
+      "sample": "value: 0.5, kind: .progress"
+    },
     "CodeText": {
       "family": "primitive", "version": 1, "protected": false,
       "summary": "A credential or code value in the accent monospaced style.",

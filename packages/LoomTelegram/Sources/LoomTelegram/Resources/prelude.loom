@@ -2652,6 +2652,19 @@ component PageDot(selected) {
 component MeterSegment(on, kind = "standard") {
     Rect().background(on ? "accent" : (kind == "progress" ? "progressTrack" : "track")).cornerRadius(2, curve: "drawn")
 }
+component InputLevel(value, kind = "standard") {
+    let level = floor(min(1, max(0, value)) * 36)
+    let active = floor(level * 20 / 36)
+    HStack(spacing: 0) {
+        Label(text: l10n("CallSettings.InputLevel"), role: .row).padding(top: 1); Spacer()
+        HStack(spacing: 4) {
+            for i in range(20) key i {
+                MeterSegment(on: i < active, kind: kind)
+                    .frame(width: 4, height: 12).id("input-level-\(i)")
+            }
+        }.padding(v: 4, trailing: 4).accessibility(role: "none")
+    }.padding(h: rowInset).frame(height: listRowHeight).fillWidth().accessibility(l10n("CallSettings.InputLevel"), role: "staticText", value: "\(round(level * 100 / 36))%")
+}
 component CodeText(text) {
     Text(text).font(size: 14, weight: "medium").monospaced().color(.accent)
 }
