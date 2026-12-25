@@ -150,7 +150,6 @@ public final class GroupCallLoomSession: GroupCallRoom, LoomScreenLibrary {
     func makeScreen() -> LoomScreenController? {
         guard let environment = InputDataUIHooks.shared.loomEnvironment(TelegramThemeHooks.shared.darkAppearance()),
               let register = GroupCallScreenUIHooks.shared.callRoom?(data.call.accountContext) else { return nil }
-        CallAsk.register()
         return LoomScreens.controller("calls.groupcall", environment: environment, account: data.call.accountContext, state: ["session": .string(open(register))], native: ["call": self]) as? LoomScreenController
     }
 
@@ -711,8 +710,4 @@ private extension GroupCallMicrophoneUse {
         case let .muted(isPushToTalkActive): self = isPushToTalkActive ? .whileKeyIsHeld : .none
         }
     }
-}
-
-enum CallAsk {
-    static func register() { LoomAsk.palettes["call"] = { TelegramThemeHooks.shared.darkAppearance() } }
 }

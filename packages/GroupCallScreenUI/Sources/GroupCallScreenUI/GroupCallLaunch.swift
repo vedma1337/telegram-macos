@@ -103,7 +103,6 @@ private func startGroupCall(context: any AccountContextProtocol, peerId: PeerId?
 
 enum GroupCallNotices {
     static func show(_ event: String, _ arguments: [Value] = [], for window: PlatformWindow, onResult: ((Value) -> Void)? = nil, onClose: (() -> Void)? = nil) {
-        CallAsk.register()
         guard let environment = InputDataUIHooks.shared.loomEnvironment(theme), LoomScreens.notice(.bundled(id: "calls.groupcall.notices", bundle: .module), environment: environment, account: nil, event: event, arguments: arguments, for: window, onResult: onResult, onClose: onClose) else {
             onClose?()
             return
