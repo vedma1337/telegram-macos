@@ -174,11 +174,9 @@ extension AccountContext {
         let account = self.account
         var hooks = LoomAppDataAccountHooks(wallet: self, visibility: LoomAppDataAccountHooks.visibility(account))
         hooks.connect(self)
-        hooks.recommendation = PeerRecommendation.record
         hooks.joinConference = { [weak self] info, reference in
             if let self { CallsUI.joinConference(context: self, info: info, reference: reference) }
         }
-        hooks.pickAutoremoveChats = { [weak self] timeout, apply in if let self { LoomScreens.present("share.modal", context: self, native: ["share": SettingsAutoremoveCallbackObject(self, currentValue: timeout, callback: apply)], window: self.window) } }
         hooks.walletProtection = PasscodeCredentialHooks.shared.walletProtection() |> map { $0.map { (enabled: $0.enabled, biometricsEnabled: $0.biometricsEnabled) } }
         hooks.toneTooLarge = { [weak self] size, _ in if let self { SettingsNotices.show("info", ["toneSize", .int(size)], context: self) } }
         hooks.notificationAuthorization = (AppActions.perform(.notificationAuthorizationStatus, self) ?? .single(.authorized)) |> map { String(describing: $0) }
