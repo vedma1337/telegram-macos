@@ -136,7 +136,7 @@ public final class LoomRichInputControl: LoomSecretInput, LoomHostProvider, Loom
     private var plainGrowing = false
     private var isSecret = false
     private var measurementWidth: MeasurementWidth?
-    private var darkAppearance = false
+    private var isDark = false
     private var topInset: CGFloat = 5
     private var trailingInset: CGFloat = 4
     private var reactionBleed: CGFloat = 0
@@ -433,11 +433,11 @@ public final class LoomRichInputControl: LoomSecretInput, LoomHostProvider, Loom
         let measurementWidth = Self.measurementWidth(field)
         let measurementWidthChanged = self.measurementWidth != measurementWidth
         self.measurementWidth = measurementWidth
-        let darkAppearance = field["appearance"]?.asString == "dark"
-        let appearanceChanged = self.darkAppearance != darkAppearance
+        let isDark = field["appearance"]?.asString == "dark"
+        let appearanceChanged = self.isDark != isDark
         if appearanceChanged {
-            self.darkAppearance = darkAppearance
-            textView.inputView.appearance = darkAppearance ? darkAppearance.colors.appearance : nil
+            self.isDark = isDark
+            textView.inputView.appearance = isDark ? darkAppearance.colors.appearance : nil
         }
         if plainGrowing {
             textView.allowsContentMutation = { [weak element] in element?.style.disabled == false }
@@ -513,7 +513,7 @@ public final class LoomRichInputControl: LoomSecretInput, LoomHostProvider, Loom
             emoji: fieldColor("emojiTint")
         )
         let paletteChanged = paletteKey != palette
-        let baseTheme = darkAppearance ? darkAppearance.inputTheme : theme.inputTheme
+        let baseTheme = isDark ? darkAppearance.inputTheme : theme.inputTheme
         let fontSize: CGFloat
         switch field["editorFont"]?.asString {
         case "theme": fontSize = baseTheme.fontSize
