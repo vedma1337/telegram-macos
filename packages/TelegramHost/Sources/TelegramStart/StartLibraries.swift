@@ -59,6 +59,7 @@ final class StartLibraries {
     init(_ accounts: AccountManager<TelegramAccountManagerTypes>, window: PortableWindow) {
         self.window = window
         AppHooks.install()
+        StartSettings.install()
         data = LoomAppDataAppBackend(accountManager: accounts, hooks: LoomAppDataAppHooks(
             theme: AppData.theme, locale: AppData.locale,
             info: { LoomAppInfo(name: "Telegram", channel: "portable", liquidGlass: false) },

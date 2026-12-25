@@ -60,6 +60,10 @@ final class ScreensTests: XCTestCase {
         return (row.first { $0["kind"] as? String == "toggle" }?["value"] as? NSNumber)?.boolValue
     }
 
+    private func toggles(_ elements: [[String: Any]]) -> [Bool] {
+        elements.filter { $0["kind"] as? String == "toggle" }.map { ($0["value"] as? NSNumber)?.boolValue ?? false }
+    }
+
     func testTheListOfCountriesIsFoundNextToTheProgram() {
         XCTAssertTrue(loadCountryCodes().contains { $0.id == "DE" && $0.countryCodes.first?.code == "49" })
     }
@@ -72,6 +76,28 @@ final class ScreensTests: XCTestCase {
     func testGeneralSettingsShowTheEnglishStringsAndEscapeKeepsThePage() throws {
         let page = try texts(shown("--open", "settings.general")), kept = try texts(shown("--open", "settings.general", "--key", "escape", "--wait", "2"))
         XCTAssertTrue(page.isSuperset(of: ["Power Saving Mode", "Check Spelling While Typing"]) && kept.isSuperset(of: page), "\(page) \(kept)")
+    }
+
+    func testTheListOfSettingsShowsItsRowsAndEachRowOpensItsPage() throws {
+        let list = try page("--sample", folder.path, "--open", "settings.root", shows: "Privacy and Security")
+        XCTAssertTrue(list.isSuperset(of: ["Media Lab", "General", "Notifications and Sounds", "Data and Storage", "Active Sessions", "Appearance", "Language", "Stickers and Emoji", "Chat Folders", "Ask a Question"]), "\(list)")
+        let pages = [("general", "Power Saving Mode"), ("notifications", "MESSAGE NOTIFICATIONS"), ("privacy", "Two-Step Verification"), ("data", "AUTOMATIC MEDIA DOWNLOAD"), ("sessions", "Terminate all other sessions"),
+                     ("appearance", "COLOR THEME"), ("language", "TRANSLATE MESSAGES"), ("stickers", "Archived Stickers"), ("proxy", "Add Proxy"), ("account-edit", "Edit Profile")]
+        for (row, title) in pages {
+            XCTAssertTrue(try page("--sample", folder.path, "--open", "settings.root", "--tap", row, "--wait", "2", shows: title).contains(title), row)
+        }
+    }
+
+    func testTheAppearancePageHasTheThemesOfTheAccount() throws {
+        let page = try page("--sample", folder.path, "--open", "settings.appearance", shows: "Day Classic")
+        XCTAssertTrue(page.isSuperset(of: ["Night Accent", "System", "Dark Mode", "Bubble Mode", "Chat Wallpaper"]), "\(page)")
+    }
+
+    func testAChangedAppearanceSwitchIsKeptForTheNextStart() throws {
+        let screen = ["--day", "--wait", "6", "--sample", folder.path, "--open", "settings.appearance", "--size", "1000x1400"]
+        XCTAssertEqual(try Array(toggles(run(screen).elements).prefix(2)), [false, true])
+        XCTAssertEqual(try Array(toggles(run(screen + ["--click", "614,334", "--wait", "2"]).elements).prefix(2)), [false, false])
+        XCTAssertEqual(try Array(toggles(run(screen).elements).prefix(2)), [false, false])
     }
 
     func testAShortcutIsRecordedFromTheKeyboard() throws {

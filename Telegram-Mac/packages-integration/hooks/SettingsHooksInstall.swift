@@ -3,6 +3,7 @@ import ChatHistoryModel
 import ChatUI
 import ChatModeTypes
 import Postbox
+import AppWiring
 import SettingsUI
 import SwiftSignalKit
 import LoomTelegramAPI
@@ -25,18 +26,6 @@ import TelegramMedia
 import TelegramTheme
 import TelegramUtils
 
-extension ChatLoomAppearancePreview: @retroactive AppearanceDrawnPreview {
-    public func update(messages: [Message], bubbled: Bool, presentation: TelegramPresentationTheme) {
-        let entries: [ChatHistoryEntry] = messages.map { message in
-            .MessageEntry(
-                message, MessageIndex(message), true, bubbled ? .bubble : .list,
-                .Full(rank: nil, rankType: .none, header: .normal), nil,
-                ChatHistoryEntryData(nil, MessageEntryAdditionalData(), AutoplayMediaPreferences.defaultSettings)
-            )
-        }
-        self.update(entries: entries, presentation: presentation)
-    }
-}
 extension inAppLink: AboutInAppLink {}
 extension inAppLink: SettingsSearchInAppLinkValue {
     var settingsSearchInAppLink: SettingsSearchInAppLink {
@@ -74,7 +63,7 @@ final class SettingsAutoremoveCallbackObject: ShareObject, ShareAutoDeletionPick
 }
 
 func installSettingsUIHooks() {
-    var hooks = SettingsHooks(themePreviewPNG: { Platform.current.pngData(generateThemePreview(for: $0, wallpaper: $1, backgroundMode: $2)) }, executeInAppLink: { url in
+    var hooks = SettingsWiring.hooks(executeInAppLink: { url in
         if let link = url as? inAppLink { execute(inapp: link) }
     }, resolveInstantViewUrl: { account, url in
         resolveInstantViewUrl(account: account, url: url) |> map { $0 as SettingsSearchInAppLinkValue }
@@ -98,15 +87,6 @@ func installSettingsUIHooks() {
         }
         #endif
     })
-    hooks.makeDrawnChatPreview = { context, accent in
-        let interaction = ChatInteraction(chatLocation: .peer(accent ? PeerId(0) : context.peerId), context: context as! AccountContext,
-                                          isLogInteraction: !accent, disableSelectAbility: true)
-        return ChatLoomAppearancePreview(interaction: interaction, layout: accent ? .accent : .settings)
-    }
-    hooks.makeThemeChatPreview = { context, editing in
-        let interaction = ChatInteraction(chatLocation: .peer(PeerId(0)), context: context, isLogInteraction: false, disableSelectAbility: true)
-        return ChatLoomAppearancePreview(interaction: interaction, layout: editing ? .editor : .theme)
-    }
     hooks.makeRevealEffect = { host, point, cellSize in
         guard let view = (host as? LoomHost)?.appKitView else { return nil }
         let effect = RadialDustView(panel: view, host: view, originView: view, origin: point, cellSize: cellSize)
@@ -130,7 +110,7 @@ func installSettingsUIHooks() {
     }
     hooks.makeAvatarVideoLayer = SettingsRootAvatarVideoLayer.init
     hooks.importWallpaperImage = { importWallpaperImage(postbox: $0.postbox, data: $1) }
-    SettingsHooks.install(hooks)
+    SettingsWiring.install(hooks)
     installSelectColorHooks()
 }
 

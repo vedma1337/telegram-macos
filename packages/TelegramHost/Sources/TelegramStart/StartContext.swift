@@ -5,6 +5,7 @@ import LoomCore
 import LoomUI
 import PlatformServices
 import Postbox
+import SettingsUI
 import SwiftSignalKit
 import TelegramContext
 import TelegramCore
@@ -49,6 +50,7 @@ final class StartContext: AppContext<StartShared>, AppAccountContext, LoomBacken
         let visibility = LoomTelegramReadVisibility(hiddenPeerIds: [], isPrivate: false) { _ in true }
         var hooks = LoomAppDataAccountHooks(context: self, visibility: .single(visibility))
         hooks.connect(self)
+        hooks.connectSettings(context: self)
         return LoomAppDataAccountBackend(engine: engine, hooks: hooks)
     }()
 
