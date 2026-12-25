@@ -18,15 +18,15 @@ final class LinkWiringTests: WiringTestCase {
     func testEveryKindOfLinkHasItsMenuWords() throws {
         let context = try account(), links = globalLinkExecutor
         let cases: [(inAppLink, LinkType, String)] = [
-            (.external(link: "https://example.org", false), .plain, "Copy Link"), (.external(link: "a@example.org", false), .email, "Copy Email"),
-            (.joinchat(link: "", "", context: context, callback: { _, _, _, _ in }), .inviteLink, "Copy Invite Link"),
-            (.stickerPack(link: "", .emoji(.name("a")), context: context, peerId: nil), .emojiPack, "Copy Emoji Pack"),
-            (.stickerPack(link: "", .stickers(.name("a")), context: context, peerId: nil), .stickerPack, "Copy Sticker Set Link"),
-            (.botCommand("", { _ in }), .command, "Copy Command"), (.hashtag("", { _ in }), .hashtag, "Copy Hashtag"), (.code("", { _ in }), .code, "Copy Code"),
+            (.external(link: "https://example.org", false), .plain, "Link"), (.external(link: "a@example.org", false), .email, "Email"),
+            (.joinchat(link: "", "", context: context, callback: { _, _, _, _ in }), .inviteLink, "InviteLink"),
+            (.stickerPack(link: "", .emoji(.name("a")), context: context, peerId: nil), .emojiPack, "EmojiPack"),
+            (.stickerPack(link: "", .stickers(.name("a")), context: context, peerId: nil), .stickerPack, "StickerPack"),
+            (.botCommand("", { _ in }), .command, "Command"), (.hashtag("", { _ in }), .hashtag, "Hashtag"), (.code("", { _ in }), .code, "Code"),
         ]
         for (link, type, words) in cases {
             XCTAssertEqual(links.makeLinkType((link, "text")), type)
-            XCTAssertEqual(links.localizeLinkCopy(type), words)
+            XCTAssertEqual(links.localizeLinkCopy(type), localizedString("Text.Context.Copy." + words))
         }
     }
 
