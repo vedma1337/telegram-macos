@@ -4,6 +4,7 @@ import OnDeviceSpeech
 import Foundation
 import InAppSettings
 import InlineStickerLayer
+import FeatureNavigation
 import InputDataUI
 import InputView
 import Strings
