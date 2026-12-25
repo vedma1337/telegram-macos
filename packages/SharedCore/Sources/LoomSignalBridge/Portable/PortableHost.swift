@@ -156,6 +156,7 @@ open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow {
     public weak var rootController: LoomController?
     public var copyhandler: (() -> Void)?
     public var pastehandler: (() -> Bool)?
+    public var undoHistory: UndoManager?
     public var modalInset: CGFloat = 0
     private var closeModals: ((HandlerWindow) -> Void)?
     private let shown = ValuePromise<Bool>(true, ignoreRepeated: true)
@@ -171,6 +172,9 @@ open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow {
                 event.modifiers.isDisjoint(with: [.shift, .option, .control]) && self.map(action) == true ? .invoked : .rejected
             }
         }
+        set(.Z, .command, with: self) { [weak self] event in
+            event.modifiers.isDisjoint(with: [.option, .control]) && self?.replaysHistory(backwards: !event.modifiers.contains(.shift)) == true ? .invoked : .rejected
+        }
         observers = [(Self.didBecomeKeyNotification, PlatformApplicationEvent.windowDidBecomeKey), (Self.didResignKeyNotification, .windowDidResignKey)].map { name, event in
             observe(name, of: self) { [weak self] in
                 self.map { $0.key.set($0.isKeyWindow) }
@@ -184,6 +188,12 @@ open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow {
     private func copies() -> Bool {
         guard let copy = router.copy ?? copyhandler else { return false }
         copy()
+        return true
+    }
+
+    private func replaysHistory(backwards: Bool) -> Bool {
+        guard let undoHistory, !isEditingText, backwards ? undoHistory.canUndo : undoHistory.canRedo else { return false }
+        if backwards { undoHistory.undo() } else { undoHistory.redo() }
         return true
     }
 
