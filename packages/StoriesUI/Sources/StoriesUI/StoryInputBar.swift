@@ -9,6 +9,7 @@ import SwiftSignalKit
 import InputTextView
 import InputView
 import FeatureNavigation
+import HiddenChats
 import InputDataUI
 import LoomCore
 import LoomUI
@@ -248,7 +249,7 @@ final class StoryInputBar {
             updateReaction(story, state: state, animated: animated)
         }
         if kind == .mine, let arguments {
-            let hiddenChats = FeatureHiddenChatsHooks.context(for: arguments.context.account).current
+            let hiddenChats = HiddenChatsContext.context(for: arguments.context.account).current
             let visible = story?.storyItem.views?.seenPeers.filter { hiddenChats.allowsActivity(from: $0.id) } ?? []
             let ids = visible.map { $0.id }
             if ids != seenPeerIds {

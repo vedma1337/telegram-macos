@@ -34,7 +34,7 @@ let engineModules: [Target.Dependency] = ["Postbox", "RangeSet", "SwiftSignalKit
 let engineTests: [Target.Dependency] = ["EncryptionProvider", "NetworkPrimitives"].map { .product(name: $0, package: "TelegramEngine") }
 let content: [Target.Dependency] = portableOnly ? [.product(name: "Strings", package: "Strings")] + engineModules : [.product(name: "SharedCore", package: "SharedCore")]
 let screenPackages = [
-    "SharedCore", "InlineStickerLayer", "TelegramTheme", "TelegramContext", "TelegramUtils", "InputDataUI", "FeatureNavigation", "AppAnalytics", "InputTextView", "MediaPlayerCore",
+    "SharedCore", "InlineStickerLayer", "TelegramTheme", "TelegramContext", "TelegramUtils", "InputDataUI", "FeatureNavigation", "HiddenChats", "AppAnalytics", "InputTextView", "MediaPlayerCore",
     "LottiePlayer", "TelegramMediaImages", "TelegramMedia", "ChatCore", "ChatModeTypes", "ChatHistoryModel", "TelegramCallsCore",
 ]
 let macOnlyScreenTests = [
