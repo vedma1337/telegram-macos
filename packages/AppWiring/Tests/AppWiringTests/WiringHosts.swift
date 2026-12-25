@@ -3,6 +3,7 @@ import BuildConfig
 import ColorPalette
 import FeatureNavigation
 import Foundation
+import Localization
 import LoomCompiler
 import LoomCore
 import LoomTelegram
@@ -123,6 +124,14 @@ final class WiredPasteboard: PlatformPasteboard {
     }
 }
 
+private let englishTexts: Void = {
+    let root = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("wiring-english-" + UUID().uuidString)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try? FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("en-catalog.lproj"), withDestinationURL: root.appendingPathComponent("Telegram-Mac/en.lproj"))
+    setEnglishCatalogCopyDirectory(folder)
+}()
+
 class WiringTestCase: XCTestCase {
     let window = PortableWindow(size: CGSize(width: 900, height: 640)), panels = WiredPanels(), pasteboard = WiredPasteboard()
     private(set) lazy var navigation = LoomNavigationHost(LoomScreenHost(frame: CGRect(x: 0, y: 0, width: 520, height: 640)), window)
@@ -142,6 +151,7 @@ class WiringTestCase: XCTestCase {
     override class func setUp() {
         super.setUp()
         setenv("XDG_CACHE_HOME", FileManager.default.temporaryDirectory.appendingPathComponent("wiring-" + UUID().uuidString).path, 1)
+        _ = englishTexts
     }
 
     override func setUp() {
@@ -188,6 +198,8 @@ class WiringTestCase: XCTestCase {
         if let context { return context }
         let opened = WiredAccount(try OfflineAccount.open(at: folder().path, in: self), window: window, environment: environment, navigation: navigation)
         context = opened
+        let person = { [account = opened.account] (_: AccountEntry) -> Signal<AccountResult, NoError> in .single(.authorized(account)) }
+        opened.sharedContext.openAccounts(with: OpenAccounts.Host(open: person, openSignIn: person, setup: { _ in }, cleanup: { .complete() }, signsInToTest: true))
         return opened
     }
 
