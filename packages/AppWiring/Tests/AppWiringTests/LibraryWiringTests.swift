@@ -225,6 +225,17 @@ final class LibraryWiringTests: WiringTestCase {
         XCTAssertEqual(libraries.callPure("app.grams", [.string("much")]), .null)
         XCTAssertEqual(libraries.callPure("format.currency", [.int(1999), .string("USD")]).asString?.contains("19"), true)
         XCTAssertEqual(libraries.callPure("format.currency", [.int(1999)]), .null)
+        XCTAssertEqual(libraries.callPure("format.currency", [.int(1234), .string("USD"), .bool(false)]), .string("$12.34"))
+        XCTAssertEqual(libraries.callPure("format.currency", [.int(1200), .string("USD"), .bool(true)]), .string("$12"))
+    }
+
+    func testALinkToPremiumSaysThatItCantBeBought() throws {
+        watch("premium.boarding")
+        let context = try account()
+        XCTAssertTrue(context.premiumIsBlocked)
+        execute(inapp: .settings(link: "tg://settings/premium", context: context, section: .premium), window: window)
+        XCTAssertEqual(opened, [])
+        XCTAssertEqual(toasts.count, 1)
     }
 
     func testPostStatisticsOpenForAPostAndForAStory() throws {
