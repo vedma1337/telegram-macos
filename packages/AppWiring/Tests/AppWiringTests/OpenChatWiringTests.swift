@@ -1,3 +1,4 @@
+import AppAnalytics
 import AppWiring
 import ChatCore
 import ChatModeTypes
