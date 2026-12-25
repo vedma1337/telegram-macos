@@ -5,8 +5,10 @@ import ImageDecodeXPC
 import InputDataUI
 import IsolatedProcess
 import LoomCore
+import LoomSignalBridge
 import LoomUI
 import MediaRecorder
+import PeerModerationUI
 import PlatformServices
 import Postbox
 import SwiftSignalKit
@@ -15,6 +17,7 @@ import TelegramHelpers
 import TelegramMedia
 import TelegramMediaResources
 @testable import TelegramStart
+import TelegramTheme
 import TelegramUtils
 import XCTest
 
@@ -434,6 +437,17 @@ final class AccountMediaTests: XCTestCase {
         XCTAssertTrue(hooks.currentModal() === second)
         XCTAssertFalse(first === second)
         XCTAssertNil(values["sendRecorded"])
+    }
+
+    func testTheTagOfAMemberIsShownInAMessage() throws {
+        StartTheme.install { .standart }
+        StartChat.install()
+        AppHooks.install()
+        let context = StartContext(Self.account, shared: Self.shared, window: PortableWindow(size: CGSize(width: 400, height: 400)), environment: LoomUIEnvironment { LoomUIContext(theme: .light, localize: { $0 }) })
+        let peer = try XCTUnwrap(Self.outcome(Self.account.postbox.loadedPeerWithId(Self.friend)).value)
+        let row = PeerModerationHooks.shared.makeTagPreviewItem(320, context, peer, "Captain", .admin, "Reinhardt, we need new tunes.", theme, { .zero })
+        _ = row.makeSize(320, oldWidth: 0)
+        XCTAssertGreaterThan(row.height, 30)
     }
 
     func testTheStartInstallsTheRecorder() throws {

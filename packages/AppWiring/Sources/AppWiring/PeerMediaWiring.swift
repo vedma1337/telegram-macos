@@ -7,6 +7,7 @@ import MediaRecorder
 import NewsUI
 import PeerMediaPaging
 import PeerMediaUI
+import PeerModerationUI
 import PollResultsUI
 import Postbox
 import PremiumUI
@@ -23,6 +24,7 @@ public enum AppHooks {
     public static func install() {
         FeatureNavigationHooks.install(featureNavigationHooks())
         PeerMediaUIHooks.install(peerMediaHooks())
+        PeerModerationHooks.install(peerModerationHooks())
         PeerPickerHooks.install(peerPickerHooks())
         PollResultsHooks.install(pollResultsHooks())
         VideoRecorderPresentationHooks.shared = videoRecorderPresentationHooks()
