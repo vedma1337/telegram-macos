@@ -68,7 +68,7 @@ public final class AppNotifications: PlatformNotificationsDelegate {
         let userInfo = notification.userInfo
         switch response {
         case .opened:
-            host.open(userInfo)
+            host.whenUnlocked { [host] in host.open(userInfo) }
             requestAttention()
         case let .replied(text):
             host.whenUnlocked { [weak self] in self?.reply(text, to: userInfo) }
