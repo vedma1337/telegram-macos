@@ -1,3 +1,4 @@
+import AppWiring
 import ChatModeTypes
 import PlatformServices
 import Foundation
@@ -15,6 +16,11 @@ import SwiftSignalKit
 import TelegramCore
 
 private let loomUpdatesChannel = "loom_macos"
+let appStamp: AppStamp = {
+    let contents = Bundle.main.bundlePath + "/Contents"
+    return AppStamp(programs: ((try? FileManager.default.contentsOfDirectory(atPath: contents + "/MacOS")) ?? []).map { contents + "/MacOS/" + $0 }
+        + [contents + "/Frameworks/SharedCore.framework/Versions/Current/SharedCore"])
+}()
 
 private final class TelegramLoomUpdateChannel: LoomUpdateChannel {
     private let username: String
@@ -123,16 +129,10 @@ func loomBaselineSources() -> LoomBaselineSources? {
 }
 
 func installLoomUpdates() {
-    TelegramSkins.verify = { bytes, signature in
-        guard let encoded = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
-              let key = Data(base64Encoded: encoded), key.count == 32, signature.count == 64 else { return false }
-        return loomUpdatesVerify(Data("Telegram macOS Official Skin v1\0".utf8) + bytes, signature, key)
-    }
     #if !APP_STORE
     TelegramSkins.snapshotContext = { (telegramLoomUI.context, LoomEditorTools.themes) }
     #endif
-    TelegramSkins.launchStamp = { LoomUserPreludeScreens.abi }
-    TelegramSkins.shared.install(telegramLoomUI.resolver, makeImage: PlatformImage.straightRGBA)
+    AppSkins.install(resolver: telegramLoomUI.resolver, stamp: appStamp, makeImage: PlatformImage.straightRGBA, verify: loomUpdatesVerify)
     defer {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { LoomScreenVersions.reconcile() }
     }
@@ -361,7 +361,7 @@ enum LoomUserPreludeScreens {
         userPrelude.onWarm = { summary in
             NSLog("Loom user prelude: %d screens in %.2f s (%d compiled, %d cached, %d failed, %d skipped, %d unaffected)", summary.screens, summary.seconds, summary.compiled, summary.cached, summary.failed, summary.skipped, summary.unaffected)
         }
-        userPrelude.install(resolver: telegramLoomUI.resolver, abi: abi, cacheDirectory: cacheDirectory, servedKey: { id in
+        userPrelude.install(resolver: telegramLoomUI.resolver, abi: appStamp.launch, cacheDirectory: cacheDirectory, servedKey: { id in
             LoomScreenResolver.versioning?.screen(id) ?? ""
         }, screens: { completion in
             DispatchQueue.main.async { screens(completion) }
@@ -371,22 +371,6 @@ enum LoomUserPreludeScreens {
     static func revisionChanged() {
         guard installed, warming else { return }
         telegramLoomUI.resolver.userPrelude?.refresh()
-    }
-
-    static var abi: String {
-        if let stamped = Bundle.main.infoDictionary?["TGLoomABI"] as? String, !stamped.isEmpty {
-            return stamped
-        }
-        let contents = Bundle.main.bundlePath + "/Contents"
-        let binaries = ((try? FileManager.default.contentsOfDirectory(atPath: contents + "/MacOS")) ?? []).map { contents + "/MacOS/" + $0 }
-            + [contents + "/Frameworks/SharedCore.framework/Versions/Current/SharedCore"]
-        let stamps = binaries.sorted().compactMap { path -> String? in
-            guard let attributes = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }
-            let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
-            let size = (attributes[.size] as? NSNumber)?.int64Value ?? 0
-            return "\((path as NSString).lastPathComponent):\(Int64(modified)):\(size)"
-        }
-        return "unstamped-\(Document.formatVersion)-" + LoomOverrideRecord.sha256(stamps.joined(separator: ","))
     }
 
     private static var cacheDirectory: URL? {

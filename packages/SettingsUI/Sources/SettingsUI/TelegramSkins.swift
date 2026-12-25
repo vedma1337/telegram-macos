@@ -46,6 +46,7 @@ public final class TelegramSkins {
     public static var hasNews: ((any AccountContextProtocol) -> Bool)?
     public static var verify: ((Data, Data) -> Bool)?
     public static var launchStamp: (() -> String)?
+    public static var acceptsImports = true
 
     let queue = DispatchQueue(label: "Telegram.Skins", qos: .userInitiated)
     private let lock = NSLock()
@@ -123,9 +124,9 @@ public final class TelegramSkins {
     private var observers = [UUID: (Value) -> Void]()
     let build = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 0
     private let domain = "Telegram.Skins." + (ProcessInfo.processInfo.environment["TG_ISOLATED_PROFILE"] ?? "default")
-    private let defaults = UserDefaults.standard
+    private let defaults = UserDefaults.settings
     private var imported: [String] { defaults.stringArray(forKey: domain + ".installed") ?? [] }
-    var folder: URL? { resolver?.directory?.appendingPathComponent("Skins", isDirectory: true) }
+    var folder: URL? { (Self.acceptsImports ? resolver?.directory : Bundle.main.bundleURL)?.appendingPathComponent("Skins", isDirectory: true) }
     private var selectedID: String { defaults.string(forKey: domain + ".selected") ?? "builtin" }
 
     public func install(_ resolver: LoomScreenResolver, makeImage: @escaping (Int, Int, Data) -> LoomPixelImage?) {
@@ -877,7 +878,7 @@ public final class TelegramSkins {
     }
 
     public func manage(_ action: String, id: String, name: String, context: (any AccountContextProtocol)?, window: AnyObject?) {
-        guard Self.isAvailable, !busy, let folder else { return }
+        guard Self.isAvailable, Self.acceptsImports, !busy, let folder else { return }
         if action == "import", let window { return choosePackage(in: window) }
         guard LoomScreenResolver.isValidScreenId(id), action == "create" ? id == "builtin" || Self.isOfficial(id) || imported.contains(id) : imported.contains(id) && !Self.isOfficial(id) else { return }
         if project?.dirty == true && (project?.id == id || action == "create" || action == "edit") {
@@ -923,7 +924,7 @@ public final class TelegramSkins {
     }
 
     public func importPackage(from url: URL) {
-        guard url.isFileURL, !busy else { return }
+        guard Self.acceptsImports, url.isFileURL, !busy else { return }
         load(nil, url: url, action: "import")
     }
 
@@ -962,7 +963,7 @@ extension TelegramSkins {
     private static let draftHistory = LoomDraftHistory()
 
     func perform(_ method: DeveloperMethod, params: [String: String], drafts: DeveloperDirectory, complete: @escaping (SkinResult) -> Void) throws {
-        guard let folder, let resolver else { throw DeveloperBridgeError("unavailable", "This profile has no skin directory.") }
+        guard Self.acceptsImports, let folder, let resolver else { throw DeveloperBridgeError("unavailable", "This profile has no skin directory.") }
         if method == .skin_reset {
             let saved = selectedID
             return complete { self.load(saved); return ["selected": saved] }

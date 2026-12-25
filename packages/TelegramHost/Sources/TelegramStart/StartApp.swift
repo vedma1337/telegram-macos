@@ -20,7 +20,6 @@ import TelegramMedia
 import TelegramScreenBackend
 import TelegramTheme
 import TelegramUtils
-import ThemeSettings
 import WindowChrome
 
 final class StartApp {
@@ -35,6 +34,7 @@ final class StartApp {
     private let libraries: StartLibraries
     private let settings = UserDefaults.settings
     private let subscriptions = DisposableSet()
+    private let stamp = AppStamp()
     private var memory: MemoryPressureMonitor?
     private var presence: AccountPresence?
     private var signIn: SignIn?
@@ -42,9 +42,9 @@ final class StartApp {
     private var main: MainWindow?
     private var notifications: StartNotifications?
     private var pages: LoomNavigationHost { main?.pages ?? navigation }
-    private lazy var environment = LoomUIEnvironment(themeKey: { ObjectIdentifier(theme) }, retheme: { $0.theme = AppTheme.loomTheme(theme) }) { [libraries] in libraries.context() }
+    private lazy var environment = LoomUIEnvironment(overrides: stamp.customizations(in: folder.url), requireSignatures: true, themeKey: { ObjectIdentifier(theme) }, retheme: { $0.theme = AppTheme.loomTheme(theme) }) { [libraries] in libraries.context() }
 
-    init(_ folder: StartFolder, encryption: ValueBoxEncryptionParameters, window: PortableWindow, scale: Signal<CGFloat, NoError>, isDark: Bool?, usesTestServers: Bool, language: AppLanguage, warn: @escaping (String) -> Void) {
+    init(_ folder: StartFolder, encryption: ValueBoxEncryptionParameters, window: PortableWindow, isDark: Bool?, usesTestServers: Bool, language: AppLanguage, warn: @escaping (String) -> Void) {
         (self.folder, self.window, self.language, self.warn) = (folder, window, language, warn)
         shared = StartAccounts.open(folder, encryption: encryption, usesTestServers: usesTestServers)
         PasscodeCredentialHooks.install(.database(rootPath: { folder.url.path }, encryption: { folder.key }))
@@ -64,6 +64,7 @@ final class StartApp {
         NavigationBarStyle.makeContext = { [unowned self] in environment.refreshTheme() }
         LoomModals.makeContext = NavigationBarStyle.makeContext
         InputDataUIHooks.install(InputDataUIHooks(mainWindow: { [window] in window }, loomEnvironment: { [unowned self] _ in environment }, globalLinkExecutor: { globalLinkExecutor }))
+        StartSkins.install(environment, stamp: stamp)
         TelegramPeerAvatars.install()
         installChatListActions()
         var openings = AppLinks(window: { [window] in window })
@@ -87,7 +88,7 @@ final class StartApp {
         }
         shared.observeSettings()
         subscriptions.add(language.follow(shared.accountManager))
-        followAppearance(isDark, scale)
+        followAppearance(isDark)
         folder.openLink = { [weak self] in self?.open(link: $0) }
     }
 
@@ -105,13 +106,11 @@ final class StartApp {
         open(link: link)
     }
 
-    private func followAppearance(_ fixed: Bool?, _ scale: Signal<CGFloat, NoError>) {
+    private func followAppearance(_ fixed: Bool?) {
         let application = Platform.current.application, changes = ValuePromise(true)
         let observation = application.observeAppearance { changes.set(true) }
         subscriptions.add(ActionDisposable { observation.cancel() })
-        subscriptions.add(followNightTheme(accountManager: shared.accountManager, appearanceChanges: changes.get(), systemIsDark: { fixed ?? (application.effectiveAppearance == .dark) }))
-        let themes = resolvedThemeInputs(settings: themeSettingsView(accountManager: shared.accountManager), backingScale: scale, systemColors: systemThemeColorsSignal())
-        subscriptions.add(themes.start(next: { telegramUpdateTheme(updateTheme(with: $0, resolvedSystemPalette: $0.palette, scaleFactor: $1), animated: false) }))
+        subscriptions.add(StartSkins.followTheme(shared.accountManager, window: window, appearanceChanges: changes.get(), systemIsDark: { fixed ?? (application.effectiveAppearance == .dark) }))
         subscriptions.add((appearanceSignal |> deliverOnMainQueue).start(next: { [weak self, navigation, window] in
             window.root.backgroundColor = $0.presentation.colors.background.cgColor
             navigation.applyAppearance($0.presentation)

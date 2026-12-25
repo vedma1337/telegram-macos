@@ -55,7 +55,7 @@ public final class TelegramStart {
         #endif
         StartMenuKeys.install(menuKeys, in: window)
         let open = { [unowned self] (encryption: ValueBoxEncryptionParameters) in
-            let app = StartApp(folder, encryption: encryption, window: window, scale: screenScale.scale, isDark: isDark, usesTestServers: usesTestServers, language: language, warn: warn)
+            let app = StartApp(folder, encryption: encryption, window: window, isDark: isDark, usesTestServers: usesTestServers, language: language, warn: warn)
             self.app = app
             waiting.forEach { $0(app) }
             waiting = []

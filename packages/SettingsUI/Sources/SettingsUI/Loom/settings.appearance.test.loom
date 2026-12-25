@@ -160,6 +160,21 @@ test "skin cards list the built-in design, every installed skin and the creation
     expect(skinFooter() == "Skins can change layouts and see your account names. Import only from people you trust.\n[Connect via MCP](skin-mcp) to create your own skin with any agent.")
 }
 
+test "an app that takes no skins from outside offers only its own" {
+    set(data: [...state("data"), "skinImports": false])
+    expect(element("theme.skin.builtin").exists && element("theme.skin.tdesktop").exists)
+    expect(!element("theme.createSkin").exists && !element("theme.importSkin").exists)
+    expect(skinFooter() == nil)
+    handle("open", args: ["importSkin"])
+    handle("open", args: ["createSkin"])
+    handle("menu", args: ["skin.tdesktop"])
+    expectCall("app.importSkin", count: 0)
+    expectCall("ui.menu", count: 0)
+    expectCall("ui.modal", count: 0)
+    tap("skin.tdesktop")
+    expectCall("app.chooseSkin", args: ["tdesktop"])
+}
+
 test "a skin preview follows dark mode and the skin's bubble radius" {
     expect(skinLook(state("skinCatalog").items[0].preview).palette.bubbleBackground_outgoing == "#EFFDDE")
     expect(skinBubbleRadius(state("skinCatalog").items[0].preview) == 7)
