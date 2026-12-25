@@ -67,6 +67,13 @@ public final class TelegramStart {
         return true
     }
 
+    #if DEBUG
+    public func openEveryPage(of list: URL) throws {
+        let pages = try String(contentsOf: list, encoding: .utf8)
+        whenOpen { $0.openEveryPage(of: pages) }
+    }
+    #endif
+
     private func whenOpen(_ action: @escaping (StartApp) -> Void) {
         if let app { action(app) } else { waiting.append(action) }
     }
