@@ -456,7 +456,7 @@ final class AccountMediaTests: XCTestCase {
     func testAPublicShareInTheStatisticsOpensItsPostOrItsStory() throws {
         StartTheme.install { .standart }
         let libraries = StartLibraries.registry { _, _ in nil }, post = "message:7:0:5", story = "story:7:9"
-        AppLibrary.install(libraries)
+        AppLibrary.install(libraries, walletBalance: { _ in .single(nil) })
         libraries.implementSource("stats.post") { _, _, update in
             update(.record(["ready": true, "charts": .list([]), "forwards": .list([post, story].map { .record(["id": .string($0)]) })]))
             return {}
