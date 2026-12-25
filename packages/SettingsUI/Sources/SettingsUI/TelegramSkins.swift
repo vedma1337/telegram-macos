@@ -126,7 +126,7 @@ public final class TelegramSkins {
     private var observers = [UUID: (Value) -> Void]()
     let build = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 0
     private let domain = "Telegram.Skins." + (ProcessInfo.processInfo.environment["TG_ISOLATED_PROFILE"] ?? "default")
-    private let defaults = UserDefaults.standard
+    private let defaults = UserDefaults.settings
     private var imported: [String] { defaults.stringArray(forKey: domain + ".installed") ?? [] }
     var folder: URL? { resolver?.directory?.appendingPathComponent("Skins", isDirectory: true) }
     private var selectedID: String { defaults.string(forKey: domain + ".selected") ?? "builtin" }
