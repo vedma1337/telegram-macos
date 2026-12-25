@@ -5,7 +5,6 @@ import LoomTelegram
 import TelegramMedia
 import ChatHistoryModel
 import HTMLBubbles
-import HiddenChats
 import HostedRows
 import FeatureNavigation
 import InputDataUI
@@ -15,7 +14,6 @@ import LoomCore
 import LoomUI
 import Postbox
 import SceneEffects
-import SwiftSignalKit
 import FoundationUtils
 import TelegramContext
 import TelegramCore
@@ -187,24 +185,6 @@ public enum ChatLoomScreens {
     }
 
     public static func registerEventLogActions() {
-        FeatureHiddenChatsHooks.currentProvider = { account in
-            Self.featureHiddenChatsVisibility(HiddenChatsContext.context(for: account).current)
-        }
-        FeatureHiddenChatsHooks.visibilityProvider = { account in
-            HiddenChatsContext.context(for: account).visibility |> map(Self.featureHiddenChatsVisibility)
-        }
-        FeatureHiddenChatsHooks.strangerPeerTransform = { peer in
-            hiddenChatsStrangerPeer(peer)
-        }
-        FeatureHiddenChatsHooks.releaseFromMainProvider = { account, peerId in
-            HiddenChatsContext.context(for: account).releaseFromMain(peerId)
-        }
-        FeatureHiddenChatsHooks.applyFilter = { visibility, filter in
-            Self.hiddenChatsVisibility(visibility).apply(to: filter)
-        }
-        FeatureHiddenChatsHooks.applyStories = { visibility, stories in
-            Self.hiddenChatsVisibility(visibility).apply(to: stories)
-        }
         FeatureSceneEffectsHooks.playConfettiProvider = { window, playEffect, stars in
             PlayConfetti(for: window, playEffect: playEffect, stars: stars)
         }
@@ -237,24 +217,6 @@ public enum ChatLoomScreens {
             }
         ))
     }
-
-    private static func featureHiddenChatsVisibility(_ value: HiddenChatsVisibility) -> FeatureHiddenChatsVisibility {
-        FeatureHiddenChatsVisibility(
-            hiddenPeerIds: value.hiddenPeerIds,
-            privatePeerIds: value.privatePeerIds,
-            addHintDismissed: value.addHintDismissed
-        )
-    }
-
-    private static func hiddenChatsVisibility(_ value: FeatureHiddenChatsVisibility) -> HiddenChatsVisibility {
-        HiddenChatsVisibility(
-            hiddenPeerIds: value.hiddenPeerIds,
-            privatePeerIds: value.privatePeerIds,
-            addHintDismissed: value.addHintDismissed
-        )
-    }
-
-
 }
 
 final class RichTextFormula: LoomBoundLibrary {

@@ -3,7 +3,7 @@ import AppKit
 import LoomAppKit
 #endif
 import ColorPalette
-import FeatureNavigation
+import HiddenChats
 import Foundation
 import Postbox
 import RepliesPeerIds
@@ -113,7 +113,7 @@ enum GroupCallInvitationScenarios {
         return out
     }
 
-    static let visibility = FeatureHiddenChatsVisibility(hiddenPeerIds: hidden, privatePeerIds: nil)
+    static let visibility = HiddenChatsVisibility(hiddenPeerIds: hidden, privatePeerIds: nil)
 
     static var fixture: URL {
         var url = URL(fileURLWithPath: #filePath)
