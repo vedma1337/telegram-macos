@@ -35,6 +35,7 @@ import "./wallet.send.text.loom"
 import "./wallet.comment.plate.loom"
 import text
 import "./wallet.send.recipient.loom"
+import amounts from "telegram:amounts"
 
 state locale = ["decimalSeparator": ".", "groupingSeparator": ","] from app.locale()
 state data = [
@@ -174,7 +175,7 @@ func groupedAmountText(text, decimalSeparator, groupingSeparator) {
     let point = indexOf(text, decimalSeparator)
     let whole = point >= 0 ? substring(text, 0, point) : text
     return groupingSeparator == "" || groupingSeparator == decimalSeparator || count(whole) <= 3 ? text
-        : groupGrams(whole, groupingSeparator) + (point >= 0 ? substring(text, point) : "")
+        : amounts.grouped(whole, groupingSeparator) + (point >= 0 ? substring(text, point) : "")
 }
 func typedAmount(d) = amountInputText(d.amount, d.mode, d.rate, d.fiatDigits, d.decimalSeparator)
 func fiatAmount(d) = d.mode == "fiat" && d.rate != nil && d.rate > 0 ? groupedAmountText(typedAmount(d), d.decimalSeparator, d.groupingSeparator) : nil

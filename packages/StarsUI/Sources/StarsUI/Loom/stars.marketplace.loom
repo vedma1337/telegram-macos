@@ -30,7 +30,7 @@ import navigate
 import app
 import store
 import "telegram:giftcard"
-import "./stars.marketplace.format.loom"
+import amounts from "telegram:amounts"
 import "./stars.gift.craft.time.loom"
 
 state marketLink = [:]
@@ -82,9 +82,9 @@ func marketplaceSmootherstep(t) = t * t * t * (t * (t * 6 - 15) + 10)
 let marketplaceEdgeColors = [color("card", opacity: 0.75), color("card", opacity: 0.75)] + map(range(33), i => color("card", opacity: 0.75 * (1 - marketplaceSmootherstep(i / 32))))
 let marketplaceEdgeStops = [0, 77 / 107] + map(range(33), i => 77 / 107 + 30 / 107 * (i / 32))
 func listingCount() = data.listingCount ?? data.collectionListingCount ?? reduce(data.collections ?? [], 0, (total, collection) => total + collection.count)
-func listingCountText() = marketInteger(listingCount(), data.groupingSeparator ?? ",")
-func starsBalance() = !data.ready && data.stars == nil ? "" : marketInteger(funds?.balance ?? data.stars ?? 0, data.groupingSeparator ?? ",")
-func gramsBalance() = data.grams == nil ? nil : marketGramAmount(data.grams, data.groupingSeparator ?? ",", data.decimalSeparator ?? ".", 2)
+func listingCountText() = amounts.integer(listingCount(), data.groupingSeparator ?? ",")
+func starsBalance() = !data.ready && data.stars == nil ? "" : amounts.integer(funds?.balance ?? data.stars ?? 0, data.groupingSeparator ?? ",")
+func gramsBalance() = data.grams == nil ? nil : amounts.gramAmount(data.grams, data.groupingSeparator ?? ",", data.decimalSeparator ?? ".", 2)
 func balanceMenu() = [
     ["id": "stars", "title": l10n("AccountSettings.Stars"), "detail": starsBalance(), "image": "theme:Icon_Menu_Star_Outline:text"],
     ["id": "ton", "title": "My Grams", "detail": gramsBalance(), "icon": "menu_gram"] //TODOLANG

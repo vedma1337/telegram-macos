@@ -1,11 +1,12 @@
 import "./wallet.send.motion.loom"
 import "./wallet.gram-format.loom"
 import "./wallet.fiat-format.loom"
+import amounts from "telegram:amounts"
 
 func amountFiatInput(value, precision, sep) {
     let digits = walletFiatRoundedDigits(value, precision)
     let split = count(digits) - precision
-    let fraction = trimFractionZeros(substring(digits, split))
+    let fraction = amounts.trimFraction(substring(digits, split))
     return substring(digits, 0, split) + (fraction == "" ? "" : sep + fraction)
 }
 func amountInputText(amount, mode, rate, digits, sep) = amount == nil || amount <= 0 ? ""
