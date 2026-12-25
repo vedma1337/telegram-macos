@@ -221,13 +221,6 @@ func telegramBundledIconsLoomTheme(_ presentation: TelegramPresentationTheme) ->
 
 func telegramLoomTheme(_ presentation: TelegramPresentationTheme, bundledIcons: Bool = false) -> LoomTheme { AppTheme.loomTheme(presentation, images: loomImageHost, bundledIcons: bundledIcons) }
 
-func loomNativeLink(_ value: Any) -> Any {
-    if let markdown = value as? LoomMarkdownLink { return inAppLink.callback(markdown.target, { _ in }) }
-    guard let target = value as? String else { return value }
-    if LoomText.isValidEmail(target) || URL(string: target)?.scheme?.isEmpty == false { return inAppLink.external(link: target, false) }
-    return inAppLink.callback(target, { _ in })
-}
-
 func telegramLoomContext(_ selected: TelegramPresentationTheme, tracksTheme: Bool = true) -> LoomUIContext {
     var context = LoomUIContext(theme: telegramLoomTheme(selected), localize: AppScreenUpdates.localized)
     #if DEBUG
@@ -237,12 +230,7 @@ func telegramLoomContext(_ selected: TelegramPresentationTheme, tracksTheme: Boo
     context.theme.colors["themePreviewService"] = selected.chatServiceItemColor.cgColor
     context.theme.colors["themePreviewServiceSelected"] = selected.chatServiceItemColor.darker().cgColor
     context.libraries = telegramLoomLibraries
-    context.textMenu = { view, menu in view.showTextMenu(menu, nativeLink: loomNativeLink) }
-    context.copyText = { LoomView.copyTextToPasteboard($0) }
-    context.copyAttributedText = { text in
-        let (copy, rtf) = ChatAttributedTextValue.legacy(text) { LinkHooks.shared.copiedLinkURL(loomNativeLink($0)) }
-        return copyToClipboard(copy.state, rtf: rtf)
-    }
+    context.connectLinks()
     context.nativeControls = [.textField]
     context.makeGlass = { Platform.current.glass.loomSurface($0, palette: tracksTheme ? { presentation.colors } : { selected.colors }) }
     context.makeGlassGroup = { Platform.current.glass.loomGroup(spacing: $0) }

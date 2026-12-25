@@ -159,7 +159,7 @@ public struct LoomAskAnswer {
 }
 
 public enum LoomAsk {
-    public static var palettes: [String: () -> TelegramPresentationTheme] = ["call": { TelegramThemeHooks.shared.darkAppearance() }]
+    public static var palettes: [String: () -> TelegramPresentationTheme] = ["call": { darkAppearance }]
     public static var headerSources: [String: LoomScreenSource] = [:]
     public static let fieldLimit = 4_096, plainTextLimit = 16_384, plainTitleLimit = 256, plainDisclaimerLimit = 1_024, tableRowLimit = 32, headerHeightLimit: Double = 600
     public static var presentProvider: ((PlatformWindow, Value, String, LoomImageSource?, ModalAlertData.Header?, LoomAskHost?, (() -> Void)?, @escaping (Value) -> Void) -> Void)? = LoomAlertsBackend.presentAsk
