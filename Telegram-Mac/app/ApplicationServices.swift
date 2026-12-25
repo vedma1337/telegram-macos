@@ -51,7 +51,7 @@ final class ApplicationServices {
             guard let app else { return }
             if app.currentApplicationContext == nil { return apply(window) }
             app.enumerateApplicationContexts { apply($0.context.window); $0.applyNewTheme() }
-            app.supportAccountContextValue?.enumerateExternalChatContext { apply($0.window) }
+            app.supportAccountContextValue?.chats.contexts.forEach { apply($0.window) }
         })
         if let app { subscriptions.add(app.language.follow(accountManager, after: localization)) }
     }

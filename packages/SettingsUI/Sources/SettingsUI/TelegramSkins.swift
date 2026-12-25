@@ -90,6 +90,7 @@ public final class TelegramSkins {
     }
 
     private var resolver: LoomScreenResolver?
+    var isInstalled: Bool { resolver != nil }
     private var makeImage: ((Int, Int, Data) -> LoomPixelImage?)?
     private var dialogSubscriptions = [LoomOverrideWatcher.Subscription]()
     private var resetMonitor: PlatformObservation?

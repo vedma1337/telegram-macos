@@ -166,13 +166,6 @@ final class AccountContext: AccountContextBase {
         observePremiumProducts(.single([]))
         #endif
         #endif
-
-        #if SHARE
-        subscriptions.add(followCloudTheme(account: account, accountManager: sharedContext.accountManager, apply: { cloudTheme, _ in
-            guard cloudTheme.effectiveSettings(for: theme.colors) == nil, let file = cloudTheme.file else { return EmptyDisposable }
-            return cloudThemePalette(file, mediaBox: account.postbox.mediaBox).start(next: { storeCloudTheme(cloudTheme, palette: $0, accountManager: sharedContext.accountManager) })
-        }))
-        #endif
     }
 
     #if !SHARE
