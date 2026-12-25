@@ -55,13 +55,6 @@ let telegramLoomLibraries: LoomLibraries = {
         return ((context?.loomUI ?? telegramLoomUI).context, LoomMediaControl.menuFactory(context))
     }))
 
-    libraries.implementAction("app.exportTheme") { args, _ in
-        let palette = theme.colors.withUpdatedWallpaper(theme.wallpaper.paletteWallpaper)
-        guard let name = args.first?.asString else { return exportPalette(palette: palette.withUpdatedName(theme.cloudTheme?.title ?? palette.name)) }
-        exportPalette(palette: palette.withUpdatedName(name)) { path in
-            if let path { Platform.current.workspace.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
-        }
-    }
     accountAction("navigate.savedPreview") { context, args, _ in
         guard !context.isFrozen, let id = args.first.flatMap({ Int64($0.text) }) else { return }
         ChatListRowItem.previewSavedChat(peerId: context.peerId, threadId: id, context: context)
@@ -190,18 +183,6 @@ let telegramLoomLibraries: LoomLibraries = {
     }
     libraries.implementAction("ui.rowMenuPick") { args, call in communityDialogs(call)?.select(args[0], hover: false) }
     libraries.implementAction("ui.rowMenuHover") { args, call in communityDialogs(call)?.select(args[0], hover: true) }
-    accountAction("navigate.forward") { context, args, call in
-        let parts = args[0].text.split(separator: ":").map(String.init)
-        guard parts.count >= 3, let peer = Int64(parts[1]).map(PeerId.init) else { return }
-        let origin = (call.ownerScreen?.analyticsContext ?? Analytics.shared.unresolvedContext()).restricting(peerId: peer)
-        let lifetime = origin.beginPresentation()
-        defer { lifetime.end() }
-        if parts[0] == "message", parts.count == 4, let namespace = Int32(parts[2]), let id = Int32(parts[3]) {
-            context.pushChat(peer, focus: .init(messageId: MessageId(peerId: peer, namespace: namespace, id: id)), analyticsContext: origin)
-        } else if parts[0] == "story", parts.count == 3, let id = Int32(parts[2]) {
-            StoryModalController.ShowSingleStory(context: context, storyId: .init(peerId: peer, id: id), initialId: nil, analyticsContext: origin, waiting: ambientInlineWait(context.window))
-        }
-    }
     accountAction("navigate.invite") { context, args, call in
         guard let hash = args.first?.asString, !hash.isEmpty, hash.utf8.count <= 256 else { return }
         weak var target = window(call)

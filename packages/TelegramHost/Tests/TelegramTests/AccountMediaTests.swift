@@ -1,15 +1,19 @@
 import ApiCredentials
 import AppWiring
+import ChatModeTypes
+import ChatUI
 import Foundation
 import ImageDecodeXPC
 import InputDataUI
 import IsolatedProcess
 import LoomCore
+import LoomNavigation
 import LoomUI
 import MediaRecorder
 import PlatformServices
 import Postbox
 import SwiftSignalKit
+import TelegramContext
 import TelegramCore
 import TelegramHelpers
 import TelegramMedia
@@ -434,6 +438,46 @@ final class AccountMediaTests: XCTestCase {
         XCTAssertTrue(hooks.currentModal() === second)
         XCTAssertFalse(first === second)
         XCTAssertNil(values["sendRecorded"])
+    }
+
+    func testAPublicShareInTheStatisticsOpensItsPostOrItsStory() throws {
+        StartTheme.install { .standart }
+        let libraries = StartLibraries.registry { _, _ in nil }, post = "message:7:0:5", story = "story:7:9"
+        AppLibrary.install(libraries)
+        libraries.implementSource("stats.post") { _, _, update in
+            update(.record(["ready": true, "charts": .list([]), "forwards": .list([post, story].map { .record(["id": .string($0)]) })]))
+            return {}
+        }
+        let environment = LoomUIEnvironment {
+            var context = LoomUIContext(theme: .light, localize: { $0 })
+            context.libraries = libraries
+            return context
+        }
+        let window = PortableWindow(size: CGSize(width: 800, height: 600)), pages = LoomNavigationHost(LoomScreenHost(frame: .zero), window)
+        let context = StartContext(Self.account, shared: Self.shared, window: window, environment: environment)
+        context.bindings = AccountContextBindings(rootNavigation: { pages })
+        var posts: [MessageId?] = [], stories: [StoryId] = [], hooks = ChatUIHooks()
+        hooks.showSingleStory = { _, story, _, _, _ in stories.append(story) }
+        ChatUIHooks.install(hooks)
+        AppActions.register(.chatPush) { posts.append($1.0.focus?.messageId) }
+        defer {
+            AppActions.unregister(.chatPush)
+            ChatUIHooks.install(.placeholder)
+        }
+        let page = try XCTUnwrap(LoomScreens.controller("statistics.message", environment: environment, account: context, state: ["postId": "message:1:0:1"]) as? LoomScreenController)
+        _ = page.view
+
+        page.handle("open", [.string(post)])
+        XCTAssertEqual(posts, [MessageId(peerId: PeerId(7), namespace: 0, id: 5)])
+        XCTAssertTrue(stories.isEmpty)
+        page.handle("open", [.string(story)])
+        XCTAssertEqual(stories, [StoryId(peerId: PeerId(7), id: 9)])
+        XCTAssertEqual(posts.count, 1)
+
+        let call = LoomCall(origin: page.loomView, send: { _, _ in })
+        for wrong in ["", "message", "message:7:0", "message:x:0:5", "message:7:0:x", "message:7:0:5:1", "story:7:x", "story:7:5:1", "photo:7:5"] { libraries.callAction("navigate.forward", [.string(wrong)], call) }
+        libraries.callAction("navigate.forward", [], call)
+        XCTAssertEqual([posts.count, stories.count], [1, 1])
     }
 
     func testTheStartInstallsTheRecorder() throws {
