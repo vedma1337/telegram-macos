@@ -47,7 +47,7 @@ enum PortableImageDecodeService {
                 guard let image = try bitmap.decode(maximum: options.maxPixelSize, workingSet: workingSet, isCancelled: isCancelled) else { return nil }
                 return raster(image, reply: reply, opaque: !bitmap.hasAlpha, options: options)
             }
-            if request.options.format == .automatic, ImageDecodeWorkingSet.hasRasterHeader(request.source) { return try tiff(request, workingSet: workingSet, isCancelled: isCancelled) }
+            if request.options.format == .automatic, ImageDecodeWorkingSet.hasRasterHeader(request.source) || RawPhoto.hasHeader(request.source) { return try tiff(request, workingSet: workingSet, isCancelled: isCancelled) }
             return try picture(request, workingSet: workingSet)
         case .stickerThumbnail: return try outline(request, workingSet: workingSet)
         case .svg, .svgNano, .svgPrepared, .svgSlots: return nil
@@ -138,8 +138,17 @@ enum PortableImageDecodeService {
     private static func tiff(_ request: ImageDecodeRequest, workingSet: ImageDecodeWorkingSet, isCancelled: () -> Bool) throws -> ImageDecodeReply? {
         let options = request.options
         try workingSet.reserve(request.source.count)
-        guard let picture = TIFFPicture([UInt8](request.source), page: options.frameIndex),
-              let maximum = ImageDecodeLimits.thumbnailMaximum(width: picture.width, height: picture.height, requested: options.maxPixelSize) else { return nil }
+        let bytes = [UInt8](request.source), page = TIFFPicture(bytes, page: options.frameIndex)
+        if let photo = RawPhoto(request.source, bytes: bytes), photo.pixelCount > page.map({ $0.width * $0.height }) ?? 0 {
+            guard !ImageDecodeImageIOPolicy.formatsRestricted else { return nil }
+            try workingSet.reserve(photo.previewBytes)
+            var preview = request
+            preview.source = photo.jpeg()
+            var reply = try Self.picture(preview, workingSet: workingSet)
+            reply?.type = photo.type
+            return reply
+        }
+        guard let picture = page, let maximum = ImageDecodeLimits.thumbnailMaximum(width: picture.width, height: picture.height, requested: options.maxPixelSize) else { return nil }
         var reply = described("public.tiff", width: picture.width, height: picture.height, orientation: picture.orientation)
         reply.count = picture.pageCount
         if options.probeOnly { return reply }

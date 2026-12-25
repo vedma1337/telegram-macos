@@ -105,7 +105,7 @@ if portableOnly {
     package.targets = package.targets.filter { (["ImageDecodeCore"] + libwebp).contains($0.name) } + [
         .target(name: "ImageDecodeValidation"),
         .target(name: "ImageDecodeTIFF", dependencies: ["ImageDecodeValidation", .product(name: "BoundedInflate", package: "BoundedInflate")]),
-        .testTarget(name: "ImageDecodeTIFFTests", dependencies: ["ImageDecodeTIFF"]),
+        .testTarget(name: "ImageDecodeTIFFTests", dependencies: ["ImageDecodeTIFF", "ImageDecodeValidation"]),
         .target(name: "ImageDecodeTransport", dependencies: ["ImageDecodeValidation", memory, services]),
         .target(name: "ImageDecodeXPC", dependencies: ["ImageDecodeTransport", memory, services, .product(name: "Colors", package: "Strings"), .product(name: "LoomCore", package: "Loom")]),
         .testTarget(name: "ImageDecodeCacheTests", dependencies: ["ImageDecodeXPC"]),

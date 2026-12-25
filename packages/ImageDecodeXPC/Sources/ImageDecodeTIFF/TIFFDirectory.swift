@@ -2,6 +2,7 @@ import ImageDecodeValidation
 
 struct TIFFDirectory {
     enum Tag: Int {
+        case panasonicPreview = 46
         case subfileType = 254
         case width = 256
         case height = 257
@@ -9,6 +10,7 @@ struct TIFFDirectory {
         case compression = 259
         case photometric = 262
         case fillOrder = 266
+        case maker = 271
         case stripOffsets = 273
         case orientation = 274
         case samplesPerPixel = 277
@@ -25,10 +27,23 @@ struct TIFFDirectory {
         case tileHeight = 323
         case tileOffsets = 324
         case tileByteCounts = 325
+        case subdirectories = 330
         case extraSamples = 338
         case sampleFormat = 339
         case jpegTables = 347
+        case previewOffset = 513
+        case previewByteCount = 514
         case profile = 34675
+        case digitalNegativeVersion = 50706
+
+        var sizes: [Int: Int] {
+            switch self {
+            case .xResolution, .yResolution: return [5: 8]
+            case .maker: return [2: 1]
+            case .subdirectories: return [4: 4, 13: 4]
+            default: return [1: 1, 3: 2, 4: 4, 7: 1]
+            }
+        }
     }
 
     struct Field {
@@ -46,7 +61,7 @@ struct TIFFDirectory {
         (self.next, size) = (next, 6 + count * 12)
         for entry in stride(from: offset + 2, to: offset + 2 + count * 12, by: 12) {
             guard let number = bytes.integer(at: entry, size: 2), let tag = Tag(rawValue: number), fields[tag] == nil, let type = bytes.integer(at: entry + 2, size: 2),
-                  let size = (tag == .xResolution || tag == .yResolution ? [5: 8] : [1: 1, 3: 2, 4: 4, 7: 1])[type], let count = bytes.integer(at: entry + 4, size: 4),
+                  let size = tag.sizes[type], let count = bytes.integer(at: entry + 4, size: 4),
                   let start = count <= 4 / size ? entry + 8 : bytes.integer(at: entry + 8, size: 4) else { continue }
             fields[tag] = Field(offset: start, count: count, size: size)
         }
@@ -82,8 +97,8 @@ struct TIFFBytes {
     let bytes: [UInt8]
     let isLittleEndian: Bool
 
-    init?(_ bytes: [UInt8]) {
-        guard bytes.count >= 8, bytes.starts(with: [0x49, 0x49, 42, 0]) || bytes.starts(with: [0x4d, 0x4d, 0, 42]) else { return nil }
+    init?(_ bytes: [UInt8], hasOtherSignature: Bool = false) {
+        guard bytes.count >= 8, hasOtherSignature || bytes.starts(with: [0x49, 0x49, 42, 0]) || bytes.starts(with: [0x4d, 0x4d, 0, 42]) else { return nil }
         (self.bytes, isLittleEndian) = (bytes, bytes[0] == 0x49)
     }
 

@@ -50,6 +50,10 @@ enum PictureSample {
         return Data(file + number(0))
     }
 
+    static func cameraPhoto(orientation: Int) -> Data {
+        tiff([UInt8](jpeg), [(256, 1, 6000), (257, 1, 4000), (259, 1, 7), (273, 1, 8), (274, 1, orientation), (279, 1, jpeg.count), (50706, 1, 1025)])
+    }
+
     static func packedTIFF(side: Int) -> Data {
         let runs: [[UInt8]] = Array(repeating: [129, 90], count: side * 3 / 128) + [[UInt8(257 - side * 3 % 128), 90]], row = Array(runs.joined())
         var body: [UInt8] = []

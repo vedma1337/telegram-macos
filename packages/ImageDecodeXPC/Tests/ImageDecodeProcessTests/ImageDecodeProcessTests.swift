@@ -448,6 +448,27 @@ final class ImageDecodeProcessTests: XCTestCase {
         XCTAssertEqual(backend.launches, 1)
     }
 
+    func testACameraPhotoShowsItsPreview() throws {
+        let client = makeClient(), upright = [Self.red, Self.green, Self.blue, Self.white], turned = [Self.blue, Self.red, Self.white, Self.green]
+        for (orientation, options, expected) in [(1, ImageDecodeOptions(), upright), (6, ImageDecodeOptions(), turned), (6, ImageDecodeOptions(transform: false), upright)] {
+            let result = try XCTUnwrap(decode(client, PictureSample.cameraPhoto(orientation: orientation), options).result)
+            XCTAssertEqual([result.orientation, result.frameCount, Int(result.originalSize.width), Int(result.originalSize.height)], [orientation, 1, 64, 32])
+            XCTAssertEqual(result.typeIdentifier, "com.adobe.raw-image")
+            try assertCorners(result.raster, "\(orientation)", expected)
+        }
+        XCTAssertNil(try XCTUnwrap(decode(client, PictureSample.cameraPhoto(orientation: 6), ImageDecodeOptions(probeOnly: true)).result).raster)
+        let photo = PictureSample.cameraPhoto(orientation: 6)
+        for index in stride(from: 1, to: photo.count, by: 11) {
+            var damaged = photo
+            damaged[index] ^= 0xff
+            for data in [damaged, photo.prefix(index)] {
+                _ = decode(client, Data(data))
+                XCTAssertFalse(client.isPayloadPoisoned(Data(data)))
+            }
+        }
+        XCTAssertEqual(backend.launches, 1)
+    }
+
     func testAFaxWithUnequalResolutionGetsItsShape() throws {
         let client = makeClient()
         for (orientation, options, size) in [(1, ImageDecodeOptions(), [192, 200]), (6, ImageDecodeOptions(), [200, 192]), (1, ImageDecodeOptions(maxPixelSize: 50), [48, 50]),
