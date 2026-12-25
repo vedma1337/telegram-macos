@@ -32,6 +32,7 @@ let deps: [(String, String)] = [
     ("TelegramUtils", "../TelegramUtils"),
     ("InputDataUI", "../InputDataUI"),
     ("FeatureNavigation", "../FeatureNavigation"),
+    ("HiddenChats", "../HiddenChats"),
     ("TelegramMedia", "../TelegramMedia"),
     ("SceneEffects", "../SceneEffects"),
     ("TelegramHelpers", "../TelegramHelpers"),

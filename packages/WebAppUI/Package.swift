@@ -35,6 +35,7 @@ package = Package(
     dependencies: [
         .package(name: "InlineStickerLayer", path: "../InlineStickerLayer"),
         .package(name: "FeatureNavigation", path: "../FeatureNavigation"), .package(name: "ChatModeTypes", path: "../ChatModeTypes"),
+        .package(name: "HiddenChats", path: "../HiddenChats"),
         .package(name: "Loom", path: "../Loom"),
         .package(name: "LoomTelegram", path: "../LoomTelegram"),
         .package(name: "SharedCore", path: "../SharedCore"),
@@ -62,6 +63,7 @@ package = Package(
                 "WebAppState",
                 .product(name: "InlineStickerLayer", package: "InlineStickerLayer"),
                 .product(name: "FeatureNavigation", package: "FeatureNavigation"), .product(name: "ChatModeTypes", package: "ChatModeTypes"),
+                .product(name: "HiddenChats", package: "HiddenChats"),
                 .product(name: "LoomCore", package: "Loom"),
                 .product(name: "LoomUI", package: "Loom"),
                 .product(name: "SharedCore", package: "SharedCore"),
@@ -81,6 +83,7 @@ package = Package(
             name: "WebAppUITests",
             dependencies: [
                 .product(name: "FeatureNavigation", package: "FeatureNavigation"),
+                .product(name: "HiddenChats", package: "HiddenChats"),
                 "WebAppUI",
                 "MiniAppSecurity",
                 .product(name: "LockdownMode", package: "LockdownMode"),
