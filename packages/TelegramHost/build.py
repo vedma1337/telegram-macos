@@ -13,7 +13,7 @@ WINDOW = ROOT / "packages/Loom/Devkit/gpui"
 CALLS = ROOT / "core-xprojects/calls/calls.py"
 CALL_ENGINE = ROOT / "core-xprojects/calls/build"
 FFMPEG = ROOT / "core-xprojects/ffmpeg/build"
-HELPERS = {"DocumentXPC": ["DocumentService", "DocumentFastService"], "ImageDecodeXPC": ["ImageDecodeService"], "MediaDecodeXPC": ["MediaDecodeService", "MediaDecodeStandbyService"], "TelegramXPC": ["LottieRenderService"]}
+HELPERS = {"DocumentXPC": ["DocumentService", "DocumentFastService"], "ImageDecodeXPC": ["ImageDecodeService"], "LoomCompilerXPC": ["LoomCompileService"], "MediaDecodeXPC": ["MediaDecodeService", "MediaDecodeStandbyService"], "TelegramXPC": ["LottieRenderService"]}
 
 
 def run(*command, cwd=PACKAGE, output=None, **environment):
@@ -67,7 +67,8 @@ def main():
         flags += ["-Xswiftc", "-use-ld=lld", "-Xlinker", "-lfreetype", "-Xlinker", "-lfontconfig"]
     run("swift", "build", *(["--build-tests"] if options.test else []), *flags, **folders)
     output = Path(run("swift", "build", *flags, "--show-bin-path", output=subprocess.PIPE, **folders).strip())
-    files = [ROOT / "Telegram-Mac/en.lproj", *(ROOT / "Resources/tgs").glob("*.tgs"), *(ROOT / "Resources/data" / name for name in ("PhoneCountries.txt", "builtin-wallpaper-svg", "mime-types.txt")), ROOT / "Telegram-Mac/Assets.xcassets/AppIcon.appiconset/Logo_64.png"]
+    run(sys.executable, "-B", ROOT / "skins/pack.py", "--official", cwd=ROOT)
+    files = [ROOT / "Telegram-Mac/en.lproj", ROOT / "skins/OfficialSkins", *(ROOT / "Resources/tgs").glob("*.tgs"), *(ROOT / "Resources/data" / name for name in ("PhoneCountries.txt", "builtin-wallpaper-svg", "mime-types.txt")), ROOT / "Telegram-Mac/Assets.xcassets/AppIcon.appiconset/Logo_64.png"]
     if system == "Windows":
         for file in [*files, library / "loom_gpui.dll", calls / "call_engine.dll", *(engine / "native/target/release").glob("*.dll")]:
             (shutil.copytree if file.is_dir() else shutil.copy2)(file, output / file.name, **({"dirs_exist_ok": True} if file.is_dir() else {}))

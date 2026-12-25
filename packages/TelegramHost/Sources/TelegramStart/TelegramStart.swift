@@ -33,6 +33,7 @@ public final class TelegramStart {
     public private(set) var unopened: String?
     private let openLinks: ([String]) -> Void = { _ in }
     private let folder: URL
+    private let stamp = AppStamp()
     private let warn: (String) -> Void
     private let language: AppLanguage
     private let shared: StartShared
@@ -45,7 +46,7 @@ public final class TelegramStart {
     private var context: StartContext?
     private var main: MainWindow?
     private var pages: LoomNavigationHost { main?.pages ?? navigation }
-    private lazy var environment = LoomUIEnvironment(themeKey: { ObjectIdentifier(theme) }, retheme: { $0.theme = AppTheme.loomTheme(theme) }) { [libraries] in libraries.context() }
+    private lazy var environment = LoomUIEnvironment(overrides: stamp.customizations(in: folder), requireSignatures: true, themeKey: { ObjectIdentifier(theme) }, retheme: { $0.theme = AppTheme.loomTheme(theme) }) { [libraries] in libraries.context() }
 
     private static func isLink(_ argument: String) -> Bool { argument.lowercased().hasPrefix("tg:") }
 
@@ -74,6 +75,7 @@ public final class TelegramStart {
         navigation.defaultEmpty.barTitle = ""
         libraries = StartLibraries(shared.accountManager, window: window)
         WindowChrome.install()
+        StartSkins.install(environment, stamp: stamp)
         LoomScreenConfiguration.missingLibrary = { [unowned self] in
             warn($0)
             if main != nil || context == nil { libraries.unavailable() }
@@ -104,8 +106,7 @@ public final class TelegramStart {
         let application = Platform.current.application, changes = ValuePromise(true)
         let observation = application.observeAppearance { changes.set(true) }
         subscriptions.add(ActionDisposable { observation.cancel() })
-        subscriptions.add(followNightTheme(accountManager: shared.accountManager, appearanceChanges: changes.get(), systemIsDark: { fixed ?? (application.effectiveAppearance == .dark) }))
-        subscriptions.add((themeSettingsView(accountManager: shared.accountManager) |> deliverOnMainQueue).start(next: { telegramUpdateTheme(updateTheme(with: $0), animated: false) }))
+        subscriptions.add(StartSkins.followTheme(shared.accountManager, window: window, appearanceChanges: changes.get(), systemIsDark: { fixed ?? (application.effectiveAppearance == .dark) }))
         subscriptions.add((appearanceSignal |> deliverOnMainQueue).start(next: { [weak self, navigation, window] in
             window.root.backgroundColor = $0.presentation.colors.background.cgColor
             for pages in [navigation, self?.main?.pages] { pages?.applyAppearance($0.presentation) }

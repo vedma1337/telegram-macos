@@ -46,6 +46,9 @@ public final class TelegramSkins {
     public static var hasNews: ((any AccountContextProtocol) -> Bool)?
     public static var verify: ((Data, Data) -> Bool)?
     public static var launchStamp: (() -> String)?
+    public internal(set) static var requiresSignature = Bundle.main.object(forInfoDictionaryKey: "TGLoomABI") != nil
+
+    public static func requireSignatures() { requiresSignature = true }
 
     let queue = DispatchQueue(label: "Telegram.Skins", qos: .userInitiated)
     private let lock = NSLock()
@@ -676,7 +679,7 @@ public final class TelegramSkins {
             let data = try Self.read(url)
             if let signature = Self.officialBundle.url(forResource: id + ".tgskin", withExtension: "sig", subdirectory: "OfficialSkins") {
                 guard Self.verify?(data, try Self.read(signature, limit: 64)) == true else { throw LoomOverrideError("Invalid official skin signature") }
-            } else if Bundle.main.object(forInfoDictionaryKey: "TGLoomABI") != nil {
+            } else if Self.requiresSignature {
                 throw LoomOverrideError("Missing official skin signature")
             }
             return data

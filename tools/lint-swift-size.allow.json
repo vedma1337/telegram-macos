@@ -1,6 +1,7 @@
 {
  "packages/LockdownMode:tests": "Owner 2026-12-25: a test that Lockdown Mode turns off after its confirmation, which nothing had noticed for three days (#3284)",
  "packages/AppWiring:sources": "Maintainer task 2026-12-25 (#1244): the wiring of the Mac app and TelegramHost moves here from the app target, installer by installer, when it compiles for Linux; both shrink by what moves",
+ "packages/AppWiring:tests": "#3284: the official skins in the app for Linux and Windows are chosen, restored after a restart and refused without a valid signature",
  "packages/CallVideoLayer:tests": "Owner 2026-12-21: community cross-platform tasks may add portable code and tests; #3297: the call video conversion against the old Mac converter, the pictures, the layers and the call window",
  "packages/TelegramHost:sources": "Owner 2026-12-21: community cross-platform tasks may add portable code and tests; prefer deletions",
  "packages/TelegramHost:tests": "Owner 2026-12-21: community cross-platform tasks may add portable code and tests; prefer deletions",

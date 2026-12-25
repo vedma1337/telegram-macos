@@ -291,7 +291,7 @@ enum LoomAppDataInstall {
             },
             sendKeyChanged: { Analytics.shared.send(AnalyticsEvents.settingsChange(.chatSendWith($0 == "cmd_enter" ? .cmdEnter : .enter))) },
             proxy: .init(ProxyLoomScreens.observe, ProxyLoomScreens.preview, ProxyLoomScreens.resolve, ProxyLoomScreens.edit, ProxyLoomScreens.check, ProxyLoomScreens.clear, ProxyLoomScreens.link, ProxyLoomScreens.draft, proxySettings(from:)),
-            skins: (TelegramSkins.shared.observeCatalog, TelegramSkins.shared.choose, { TelegramSkins.shared.manage($1, id: $2, name: $3, context: account($0), window: AppCall.window($0)) }),
+            skins: AppSkins.catalog,
             speech: AppData.speech, speechCommand: AppData.speechCommand, passlocked: appDelegate?.passlock ?? .single(false), lockdown: lockdownState(),
             lockdownCommand: { command, call in
                 switch command {
