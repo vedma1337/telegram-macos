@@ -10,6 +10,7 @@ import ChatUI
 import Colors
 import DataUsageUI
 import EntertainmentUI
+import GroupCallScreenUI
 import InstantPageRendering
 import InstantPageUI
 import StatisticsUI
@@ -39,6 +40,7 @@ import PreviewSenderUI
 import QrStudioUI
 import StarsUI
 import SwiftSignalKit
+import TelegramCallsCore
 import TelegramContext
 import TelegramCore
 import TelegramMedia
@@ -74,6 +76,11 @@ public enum AppHooks {
         hooks.openSpamBot = { context, callback in
             execute(inapp: inAppLink.followResolvedName(link: "@spambot", username: "spambot", postId: nil, forceProfile: false, context: context as! any AppAccountContext, action: nil, callback: callback))
         }
+        hooks.requestOrJoinGroupCall = { context, peerId, joinAs, initialCall, initialInfo, joinHash, reference in
+            requestOrJoinGroupCall(context: context, peerId: peerId, joinAs: joinAs, initialCall: initialCall, initialInfo: initialInfo, joinHash: joinHash, reference: reference) |> map(joined)
+        }
+        hooks.createVoiceChat = { createVoiceChat(context: $0, peerId: $1, canBeScheduled: $2) }
+        hooks.getGroupCallPanelData = { getGroupCallPanelData(context: $0, peerId: $1) }
         hooks.restoreInlineAudioPlayer = { navigation, controller, context, attachVisible in InlineAudioPlayer(controller: controller, context: context, attachVisible: attachVisible).show(in: navigation) }
         return hooks
     }
@@ -84,6 +91,9 @@ public enum AppHooks {
         hooks.startPhoneCall = { context, peerId, isVideo in
             (phoneCall(context: context, peerId: peerId, isVideo: isVideo) |> deliverOnMainQueue).start(next: { applyUIPCallResult(context, $0) })
         }
+        hooks.requestConferenceCall = { requestOrJoinConferenceCall(context: $0, initialInfo: $1, reference: $2) |> map(joined) }
+        hooks.selectGroupCallJoiner = { selectGroupCallJoiner(context: $0, peerId: $1, completion: $2, waiting: ambientInlineWait($0.window, bound: true)) }
+        hooks.applyGroupCallResult = { if let call = $1 as? GroupCallContext { applyGroupCallResult($0, call) } }
         hooks.onchainGiftOfferDetails = starGiftOnchainOfferDetails
         hooks.showCalendar = { interaction, current, before, select in
             let context = interaction.interactionContext, peerId = interaction.peerId, threadId = interaction.chatLocation.threadId
@@ -115,6 +125,14 @@ public enum AppHooks {
         hooks.showLocationPicker = { LoomScreens.present(LoomScreens.modal("location.picker", context: $0.interactionContext, native: ["interaction": $0, "analyticsContext": $0.captureAnalyticsContext()]), for: $0.interactionContext.window, morphRegion: $1) }
         hooks.showLocationSelector = { LoomScreens.present("location.picker", context: $0.interactionContext, state: ["destination": "select"], native: ["interaction": $0, "analyticsContext": $2, "select": $1], window: $0.interactionContext.window) }
         return hooks
+    }
+
+    private static func joined(_ result: RequestOrJoinGroupCallResult) -> ChatGroupCallJoinResult {
+        switch result {
+        case let .success(call): .success(call)
+        case let .samePeer(call): .samePeer(call)
+        case .fail: .fail
+        }
     }
 
     public static func media(_ account: @escaping () -> (any AppAccountContext)?) -> MediaRenderHooks {
