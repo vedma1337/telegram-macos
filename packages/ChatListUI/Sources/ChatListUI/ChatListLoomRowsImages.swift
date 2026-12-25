@@ -97,7 +97,7 @@ extension ChatListLoomRows {
             if id.hasPrefix(ChatListLoomRows.avatarEmojiPrefix) {
                 let rest = id.dropFirst(ChatListLoomRows.avatarEmojiPrefix.count).split(separator: ".")
                 guard rest.count == 2, let decrease = Int(rest[0]), let raw = Int64(rest[1]), let peer = avatars?.peer(PeerId(raw)) else { return nil }
-                return LoomPeerAvatars.inline(account: account, peer: peer, side: max(1, size.width - 3 - CGFloat(decrease)))
+                return LoomPeerAvatars.inline(account: account, peer: peer, size: size, side: max(1, size.width - 3 - CGFloat(decrease)))
             }
             return fallback?.inlineMedia(id, size: size, tint: tint)
         }

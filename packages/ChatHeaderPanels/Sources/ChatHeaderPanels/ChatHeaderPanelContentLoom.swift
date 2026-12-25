@@ -220,7 +220,7 @@ final class ChatTopicTabs: ChatMediaPanel {
             }
             guard let peer = item.renderedPeer.chatMainPeer else { return nil }
             let key = "monoforum.avatar.\(peer.id.toInt64())"
-            images.inline[key] = { [account = context.account] size, _ in LoomPeerAvatars.inline(account: account, peer: peer._asPeer(), side: max(1, size.width - 3)) }
+            images.inline[key] = { [account = context.account] size, _ in LoomPeerAvatars.inline(account: account, peer: peer._asPeer(), size: size, side: max(1, size.width - 3)) }
             return key
         })
     }

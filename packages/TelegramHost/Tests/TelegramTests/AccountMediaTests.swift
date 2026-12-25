@@ -77,6 +77,15 @@ final class AccountMediaTests: XCTestCase {
         for folder in [folder, copiesOfACrash, copiesOfARunningProcess] { try? files.removeItem(at: folder) }
     }
 
+    func testASmallAvatarStandsInItsLine() throws {
+        let peer = try XCTUnwrap(Self.outcome(Self.account.postbox.loadedPeerWithId(Self.account.peerId)).value)
+        let avatar = try XCTUnwrap(LoomPeerAvatars.inline(account: Self.account, peer: peer, size: CGSize(width: 20, height: 20), side: 17) as? LoomHostedArtwork)
+        XCTAssertTrue(Self.wait { avatar.layer.contents != nil })
+        let image = avatar.layer.contents as! LoomPixelImage, bytes = [UInt8](try XCTUnwrap(image.dataProvider?.data) as Data)
+        func alpha(_ x: Int, _ y: Int) -> UInt8 { bytes[image.bytesPerRow * (y * image.height / 20) + image.width * x / 20 * 4 + 3] }
+        XCTAssertEqual([alpha(8, 1), alpha(8, 5), alpha(8, 11), alpha(8, 18), alpha(18, 11)], [0, 255, 255, 255, 0])
+    }
+
     override func setUpWithError() throws { _ = try XCTUnwrap(Self.account, Self.problem) }
 
     private static func wait(_ seconds: Double = 60, until isReady: () -> Bool) -> Bool {
