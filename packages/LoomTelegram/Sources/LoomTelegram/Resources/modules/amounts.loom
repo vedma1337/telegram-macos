@@ -12,7 +12,7 @@ func integer(value, separator) {
 
 func trimFraction(digits) = endsWith(digits, "0") ? trimFraction(substring(digits, 0, count(digits) - 1)) : digits
 
-func gramAmount(nanotons, groupingSeparator, decimalSeparator, precision) {
+func gramAmount(nanotons, decimalSeparator, groupingSeparator, precision) {
     let amount = str(nanotons)
     let negative = startsWith(amount, "-")
     let digits = negative ? substring(amount, 1) : amount

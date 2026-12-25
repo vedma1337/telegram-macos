@@ -84,7 +84,7 @@ let marketplaceEdgeStops = [0, 77 / 107] + map(range(33), i => 77 / 107 + 30 / 1
 func listingCount() = data.listingCount ?? data.collectionListingCount ?? reduce(data.collections ?? [], 0, (total, collection) => total + collection.count)
 func listingCountText() = amounts.integer(listingCount(), data.groupingSeparator ?? ",")
 func starsBalance() = !data.ready && data.stars == nil ? "" : amounts.integer(funds?.balance ?? data.stars ?? 0, data.groupingSeparator ?? ",")
-func gramsBalance() = data.grams == nil ? nil : amounts.gramAmount(data.grams, data.groupingSeparator ?? ",", data.decimalSeparator ?? ".", 2)
+func gramsBalance() = data.grams == nil ? nil : amounts.gramAmount(data.grams, data.decimalSeparator ?? ".", data.groupingSeparator ?? ",", 2)
 func balanceMenu() = [
     ["id": "stars", "title": l10n("AccountSettings.Stars"), "detail": starsBalance(), "image": "theme:Icon_Menu_Star_Outline:text"],
     ["id": "ton", "title": "My Grams", "detail": gramsBalance(), "icon": "menu_gram"] //TODOLANG

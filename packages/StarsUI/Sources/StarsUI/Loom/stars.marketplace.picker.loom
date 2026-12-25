@@ -45,7 +45,7 @@ func collectionPrice(stars) {
     let usd = withdrawRate ?? 1200
     let gram = gramRate ?? 1.0
     return (stars ?? 0) <= 0 || usd <= 0 || gram <= 0 ? ""
-        : amounts.gramAmount(floor(stars * (usd / 100000.0) / gram * 1000000000), groupingSeparator, decimalSeparator, 1)
+        : amounts.gramAmount(floor(stars * (usd / 100000.0) / gram * 1000000000), decimalSeparator, groupingSeparator, 1)
 }
 
 func craftedIds() = map(filter(items, item => item.crafted == true), "id")

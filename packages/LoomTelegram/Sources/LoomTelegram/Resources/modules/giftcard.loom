@@ -52,7 +52,7 @@ func giftPrice(g, catalog, listing, glass, fill, badge) {
     let amount = g.bare ? nil : (g.market ? g.resellStars : (resale ?? g.stars))
     let join = g.auction && !g.soldOut && !g.profile
     let ton = g.market && !g.bare && g.onchain && g.nanotons != nil
-    let label = g.payment ? g.totalPrice : (g.transfer ? l10n("Star.Nft.Transfer") : (ton ? amounts.gramAmount(g.nanotons, g.grouping, g.decimal, 2) + " TON" : nil))
+    let label = g.payment ? g.totalPrice : (g.transfer ? l10n("Star.Nft.Transfer") : (ton ? amounts.gramAmount(g.nanotons, g.decimal, g.grouping, 2) + " TON" : nil))
     let starsPrice = label == nil
     let plain = g.market
     let gold = starsPrice && !plain
