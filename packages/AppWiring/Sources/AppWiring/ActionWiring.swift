@@ -17,7 +17,6 @@ import FeatureNavigation
 import FeatureScreensUI
 import Foundation
 import FoundationUtils
-import HiddenChats
 import HTMLBubbles
 import ImageCanvasUI
 import InlineStickerLayer
