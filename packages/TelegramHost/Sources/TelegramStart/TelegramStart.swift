@@ -85,7 +85,7 @@ public final class TelegramStart {
         LoomScreenConfiguration.missingScreen = LoomScreenConfiguration.missingLibrary
         NavigationBarStyle.makeContext = { [unowned self] in environment.refreshTheme() }
         LoomModals.makeContext = NavigationBarStyle.makeContext
-        InputDataUIHooks.install(InputDataUIHooks(mainWindow: { [window] in window }, loomEnvironment: { [unowned self] _ in environment }))
+        InputDataUIHooks.install(InputDataUIHooks(mainWindow: { [window] in window }, loomEnvironment: { [unowned self] in StartTheme.environment(for: $0, app: environment) }))
         TelegramPeerAvatars.install()
         ChatListUIHooks.install(.placeholder)
         StartChat.install()
