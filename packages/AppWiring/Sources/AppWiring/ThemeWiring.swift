@@ -11,6 +11,7 @@ import LoomUI
 import PlatformServices
 import TelegramIconsTheme
 import TelegramTheme
+import ThemeSettings
 
 public enum AppTheme {
     private static let symbolImages = NSCache<NSString, LoomPixelImage>()
@@ -93,6 +94,10 @@ public enum AppTheme {
         FeatureFilePanelsHooks.savePanel(file: file, ext: "palette", for: InputDataUIHooks.shared.mainWindow(), defaultName: "\(palette.name).palette") { path in
             if name != nil, let path { Platform.current.workspace.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
         }
+    }
+
+    public static func preview(_ palette: ColorPalette, wallpaper: Wallpaper, backgroundMode: TableBackgroundMode) -> LoomPixelImage {
+        renderThemePreview(for: palette, wallpaper: wallpaper, backgroundMode: backgroundMode) { TelegramThemeHooks.shared.image($0) }
     }
 
     public static func loomTheme(_ presentation: TelegramPresentationTheme, images host: TelegramLoomImages.Host = images(), bundledIcons: Bool = false) -> LoomTheme {
