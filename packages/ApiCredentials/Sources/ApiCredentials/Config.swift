@@ -17,6 +17,8 @@ public final class ApiEnvironment {
     
     
     
+    public static var ownFolder: URL?
+
     private static let groupContainerLock = NSLock()
     private static var resolvedGroupContainer: URL?
 
