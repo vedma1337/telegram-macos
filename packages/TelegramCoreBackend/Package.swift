@@ -54,6 +54,7 @@ let package = Package(
                 .product(name: "CallDeviceRouting", package: "TelegramCallsCore"),
                 .product(name: "EmojiCatalog", package: "EmojiCatalog"),
                 .product(name: "HiddenChats", package: "HiddenChats"),
+                .product(name: "PeerDisplayName", package: "TelegramUtils"),
                 .product(name: "PlatformServices", package: "PlatformServices"),
                 .product(name: "SharedCore", package: "SharedCore"),
             ]
@@ -95,6 +96,7 @@ let package = Package(
                 .product(name: "LoomTelegramAPI", package: "LoomTelegramAPI"),
                 .product(name: "EmojiCatalog", package: "EmojiCatalog"),
                 .product(name: "LoomUI", package: "Loom"),
+                .product(name: "PeerDisplayName", package: "TelegramUtils"),
                 .product(name: "PlatformServices", package: "PlatformServices"),
                 .product(name: "SharedCore", package: "SharedCore"),
             ]
@@ -112,6 +114,7 @@ let portableDependencies: [Target.Dependency] = engineModules.map { .product(nam
         .product(name: "EmojiCatalog", package: "EmojiCatalog"),
         .product(name: "LoomCore", package: "Loom"),
         .product(name: "LoomTelegramAPI", package: "LoomTelegramAPI"),
+        .product(name: "PeerDisplayName", package: "TelegramUtils"),
         .product(name: "TextDetection", package: "LoomTelegramAPI"),
     ]
 #if os(Linux)
