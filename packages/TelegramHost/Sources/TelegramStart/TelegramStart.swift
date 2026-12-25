@@ -40,6 +40,7 @@ public final class TelegramStart {
     private let navigation: LoomNavigationHost
     private let libraries: StartLibraries
     private let settings = UserDefaults.settings
+    private let screenScale = StartScale(frame: .zero)
     private let subscriptions = DisposableSet()
     private var presence: AccountPresence?
     private var signIn: SignIn?
@@ -67,10 +68,13 @@ public final class TelegramStart {
         DateUtils.setDateLocalizationFunc { _NSLocalizedString($0) }
         language = AppLanguage(in: folder)
         shared = try StartAccounts.open(in: folder, usesTestServers: usesTestServers, links: links, openLinks: openLinks, warn: warn)
+        System.updateScaleFactor(Platform.current.screens.main?.backingScaleFactor ?? System.backingScale)
         StartTheme.install { [shared] in shared.baseSettings.liteMode }
         LottieRemoteHooks.install(log: warn)
         LoomScreenController.defaultLayers = .init(claims: LocalAnimationLayers.claims, make: { element, _ in LocalAnimationLayers.make(element) })
         window = PortableWindow(size: size)
+        window.backingScaleFactor = System.backingScale
+        window.root.addSubview(screenScale)
         navigation = LoomNavigationHost(LoomScreenHost(frame: .zero), window)
         navigation.defaultEmpty.barTitle = ""
         libraries = StartLibraries(shared.accountManager, window: window)
