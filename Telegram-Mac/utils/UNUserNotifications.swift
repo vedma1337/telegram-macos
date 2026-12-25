@@ -20,7 +20,7 @@ final class UNUserNotifications {
         var host = NotificationHost(account: { id in manager.activeAccounts.accounts.first { $0.0 == id }?.1 },
                                     isKeyWindow: { appDelegate?.activeContext(for: $0)?.window.isKeyWindow },
                                     requestsAttention: { manager.requestUserAttention },
-                                    open: { [weak self] userInfo in self?.whenUnlocked { self?.open(userInfo) } })
+                                    open: { [weak self] in self?.open($0) })
         host.isLocked = { lock.state.isPasscodeLocked }
         host.whenUnlocked = { [weak self] in self?.whenUnlocked($0) }
         host.sound = { path in
