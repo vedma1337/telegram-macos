@@ -1,7 +1,7 @@
 import ApiCredentials
+import AppWiring
 import Foundation
 import FoundationUtils
-import Localization
 import LoomCore
 import LoomSignalBridge
 import LoomUI
@@ -39,7 +39,7 @@ public final class TelegramStart {
 
     public init(folder: URL, size: CGSize, isDark: Bool? = nil, usesTestServers: Bool = true, links: [String] = [], warn: @escaping (String) -> Void) throws {
         ApiEnvironment.ownFolder = folder
-        DateUtils.setDateLocalizationFunc { _NSLocalizedString($0) }
+        AppHooks.installTexts()
         let folder = try StartFolder(folder, links: links, warn: warn), language = AppLanguage(in: folder.url)
         System.updateScaleFactor(Platform.current.screens.main?.backingScaleFactor ?? System.backingScale)
         window = PortableWindow(size: size)

@@ -21,3 +21,27 @@ func hexByte(component) = padStart(hex(max(0, min(255, round(component * 255))))
 func hexColor(components) = "#" + join(map(components, c => hexByte(c)), "")
 
 func filteredHex(value, filter) = hexColor(filtered(rgbComponents(value), filter))
+
+func hsbColor(rgb) {
+    let red = floor(rgb / 65536) % 256 / 255
+    let green = floor(rgb / 256) % 256 / 255
+    let blue = rgb % 256 / 255
+    let top = max(red, max(green, blue))
+    let low = min(red, min(green, blue))
+    let chroma = top - low
+    let sector = chroma == 0 ? 0
+        : top == red ? (blue == low ? 1 - (top - green) / chroma : 5 + (top - blue) / chroma)
+        : top == green ? (blue == low ? 1 + (top - red) / chroma : 3 - (top - blue) / chroma)
+        : red == low ? 3 + (top - green) / chroma : 5 - (top - red) / chroma
+    return ["hue": sector / 6 * 360, "saturation": top == 0 ? 0 : chroma / top, "brightness": top]
+}
+func hueLabel(hsb) = hsb.saturation < 0.15
+    ? (hsb.brightness < 0.25 ? l10n("VoiceOver.Color.Black") : hsb.brightness > 0.85 ? l10n("VoiceOver.Color.White") : l10n("VoiceOver.Color.Gray"))
+    : hsb.hue < 15 ? l10n("VoiceOver.Color.Red")
+    : hsb.hue < 42 ? l10n("VoiceOver.Color.Orange")
+    : hsb.hue < 70 ? l10n("VoiceOver.Color.Yellow")
+    : hsb.hue < 165 ? l10n("VoiceOver.Color.Green")
+    : hsb.hue < 195 ? l10n("VoiceOver.Color.Cyan")
+    : hsb.hue < 250 ? l10n("VoiceOver.Color.Blue")
+    : hsb.hue < 290 ? l10n("VoiceOver.Color.Violet")
+    : hsb.hue < 345 ? l10n("VoiceOver.Color.Pink") : l10n("VoiceOver.Color.Red")
