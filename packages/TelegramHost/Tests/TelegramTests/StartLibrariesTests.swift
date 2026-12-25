@@ -55,7 +55,7 @@ final class StartLibrariesTests: XCTestCase {
         let dark = StartTheme.environment(for: darkAppearance, app: app).context
 
         XCTAssertTrue(dark.theme.isDark)
-        XCTAssertEqual(dark.theme.colors["background"], darkAppearance.colors.background.cgColor)
+        XCTAssertEqual(dark.theme.colors["background"]?.components, darkAppearance.colors.background.cgColor.components)
         XCTAssertFalse(app.context.theme.isDark)
         XCTAssertEqual(dark.localize("Cancel"), "Cancel!")
         XCTAssertTrue(dark.libraries === libraries)

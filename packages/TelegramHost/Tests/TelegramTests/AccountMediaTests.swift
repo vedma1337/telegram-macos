@@ -445,9 +445,12 @@ final class AccountMediaTests: XCTestCase {
         AppHooks.install()
         let context = StartContext(Self.account, shared: Self.shared, window: PortableWindow(size: CGSize(width: 400, height: 400)), environment: LoomUIEnvironment { LoomUIContext(theme: .light, localize: { $0 }) })
         let peer = try XCTUnwrap(Self.outcome(Self.account.postbox.loadedPeerWithId(Self.friend)).value)
-        let row = PeerModerationHooks.shared.makeTagPreviewItem(320, context, peer, "Captain", .admin, "Reinhardt, we need new tunes.", theme, { .zero })
-        _ = row.makeSize(320, oldWidth: 0)
-        XCTAssertGreaterThan(row.height, 30)
+        let heights = [1, 8].map { count in
+            let row = PeerModerationHooks.shared.makeTagPreviewItem(320, context, peer, "Captain", .admin, String(repeating: "Reinhardt, we need new tunes. ", count: count), theme, { .zero })
+            _ = row.makeSize(320, oldWidth: 0)
+            return row.height
+        }
+        XCTAssertGreaterThan(heights[1], heights[0] + 30)
     }
 
     func testTheStartInstallsTheRecorder() throws {
