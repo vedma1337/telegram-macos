@@ -8,6 +8,7 @@ import GroupCallScreenUI
 import InlineStickerLayer
 @testable import InlineStickers
 import InputDataUI
+import InstantPageRendering
 import LocalAnimations
 import LockdownDialogs
 import LoomCore
@@ -22,6 +23,7 @@ import TelegramContext
 import TelegramCore
 import TelegramHelpers
 import TelegramMediaResources
+import WebAppUI
 import XCTest
 
 final class PageWiringTests: WiringTestCase {
@@ -32,6 +34,25 @@ final class PageWiringTests: WiringTestCase {
         XCTAssertNotNil(GroupCallScreenUIHooks.shared.settingsSession)
         XCTAssertNil(GroupCallScreenUIHooks.shared.findRichInput(LoomHostView(frame: .zero), "missing"))
         XCTAssertFalse(FeatureNavigationHooks.shared.hasFeatureModal(.previewSender, nil))
+    }
+
+    func testMiniAppsAndArticlesOpenInEveryApp() throws {
+        AppActions.unregister(.featureOpenMainMiniApp)
+        AppActions.unregister(.featureHasOpenMiniApps)
+        InstantPageInlineHooks.install(InstantPageInlineHooks(makeSurface: { _ in nil }))
+        AppHooks.install { nil }
+        XCTAssertTrue(AppActions.isRegistered(.featureOpenInstantView) && AppActions.isRegistered(.featureOpenAttachMenuBot) && AppActions.isRegistered(.featureBringMiniAppsToFront))
+        let context = try account()
+        XCTAssertNotNil(InstantPageInlineHooks.shared.makeSurface(context))
+        var open: [Bool] = []
+        let watch = try XCTUnwrap(AppActions.perform(.featureHasOpenMiniApps, context)).start(next: { open.append($0) })
+        let bot = TelegramUser(id: PeerId(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(78)), accessHash: nil, firstName: "Shop", lastName: nil, username: "shop_bot", phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil, verificationIconFileId: nil)
+        AppActions.perform(.featureOpenMainMiniApp, context, EnginePeer(bot))
+        waitUntil("the window of the mini app") { BrowserStateContext.get(context).browser?.window != nil }
+        waitUntil("the button for open mini apps") { open.last == true }
+        BrowserStateContext.cleanup(context.account.id)
+        waitUntil("no open mini app") { open.last == false }
+        watch.dispose()
     }
 
     func testARowOfAMenuShowsItsIcon() {

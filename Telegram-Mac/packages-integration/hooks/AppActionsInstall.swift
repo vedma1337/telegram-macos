@@ -24,10 +24,8 @@ import FeatureNavigation
 import InputDataUI; import LoomPlugins
 import LoomUI
 import InstantPageRendering
-import InstantPageUI
 import StoriesUI
 import EntertainmentUI
-import WebAppUI
 import LockdownDialogs
 import AvatarEditorUI
 import WalletUI
@@ -81,7 +79,7 @@ func installLoomScreens() {
             aiWidgetHooks.renderHTMLWidgetSnapshot = HTMLWidgetSnapshot.render
             AIAssistantWidgetHooks.install(aiWidgetHooks)
         },
-        InstantPageInlineViews.install, StoriesLoomScreens.register, WebAppLoomScreens.register, WalletLoomScreens.register,
+        StoriesLoomScreens.register, WalletLoomScreens.register,
     ]
     screens.forEach { $0() }
 }
