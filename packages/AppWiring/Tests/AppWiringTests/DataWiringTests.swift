@@ -122,8 +122,8 @@ final class DataWiringTests: WiringTestCase {
     func testTheTimerForExistingChatsAsksWhichOnes() throws {
         watch("share.modal")
         let context = try account()
-        var hooks = context.hooks, picked: [[PeerId]] = []
-        hooks.connectSettings(context)
+        let hooks = context.hooks
+        var picked: [[PeerId]] = []
         hooks.pickAutoremoveChats(86400) { picked.append($0); return .complete() }
         waitUntil("The window for choosing chats opens") { !OpenedScreen.opened.isEmpty }
         let share: ShareObject = try XCTUnwrap(OpenedScreen.opened.first?.native("share"))
