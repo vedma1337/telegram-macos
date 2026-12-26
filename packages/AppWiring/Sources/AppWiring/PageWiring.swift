@@ -16,7 +16,6 @@ import InlineStickerLayer
 import InlineStickers
 import InputDataUI
 import InputView
-import InstantPageUI
 import LocalAnimations
 import LockdownDialogs
 import LoomUI
@@ -44,8 +43,6 @@ public extension AppHooks {
         SceneEffectsHooks.install(sceneEffects)
         FeatureNavigationHooks.install(featureNavigation)
         BrowserHooks.install(browserHooks())
-        WebAppLoomScreens.register()
-        InstantPageInlineViews.install()
         GalleryHooks.install(galleryHooks())
         GroupCallScreenUIHooks.install(groupCallHooks())
         AppActions.register(.groupCallShowReactionsWindow) { context, input in
