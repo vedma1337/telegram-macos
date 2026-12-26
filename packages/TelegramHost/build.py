@@ -131,7 +131,7 @@ def fingerprint(sources, version, package, name):
 
 def fingerprints():
     sources, version = LinkedSources(), run("swift", "--version", output=subprocess.PIPE)
-    sources.ask_together(ROOT / "packages" / package for package in HELPERS)
+    sources.ask_what_is_linked((ROOT / "packages" / package, name) for package, names in HELPERS.items() for name in names)
     return {(package, name): fingerprint(sources, version, package, name) for package, names in HELPERS.items() for name in names}
 
 
@@ -171,9 +171,19 @@ def build_helpers(output, jobs, ready=PACKAGE / ".build/helpers"):
     place_helpers(output, ready)
 
 
+def is_copy(copy, file):
+    if not copy.is_file():
+        return False
+    there, here = copy.stat(), file.stat()
+    return (there.st_size, there.st_mtime_ns) == (here.st_size, here.st_mtime_ns)
+
+
 def place_helpers(output, ready):
     for file in (file for names in HELPERS.values() for name in names for file in (ready / name).iterdir() if file.name not in (stamp.NAME, stamp.UNFINISHED)):
-        (shutil.copytree if file.is_dir() else shutil.copy2)(file, output / file.name, **({"dirs_exist_ok": True} if file.is_dir() else {}))
+        if file.is_dir():
+            shutil.copytree(file, output / file.name, dirs_exist_ok=True)
+        elif not is_copy(output / file.name, file):
+            shutil.copy2(file, output / file.name)
     shutil.copy2(GRAMMARS, output / GRAMMARS.name)
     if SYSTEM == "Windows":
         copy_swift_runtime(output)

@@ -176,6 +176,33 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(self.helpers(), [])
             self.assertEqual(copied.read_text(), "one")
 
+    def test_packages_are_asked_together(self):
+        waves, sources = [], LinkedSources(self.describe)
+        together = sources.ask_together
+        with patch.object(sources, "ask_together", lambda folders: (waves.append(sorted(folder.name for folder in folders)), together(folders))):
+            sources.ask_what_is_linked([(self.root / "packages/Photos", "PhotoService"), (self.root / "packages/Films", "FilmService")])
+        self.assertEqual(waves, [["Films", "Photos"], ["Loom", "Screens"]])
+        with patch.object(sources, "describe", side_effect=AssertionError):
+            self.assertEqual(len(sources.of(self.root / "packages/Photos", "PhotoService")[1]), 4)
+            self.assertEqual(len(sources.of(self.root / "packages/Films", "FilmService")[1]), 4)
+
+    def test_a_package_that_does_not_answer_ends_the_asking(self):
+        sources = LinkedSources(lambda folder: (_ for _ in ()).throw(ValueError()) if folder.name == "Loom" else self.describe(folder))
+        sources.ask_what_is_linked([(self.root / "packages/Photos", "PhotoService")])
+        with self.assertRaises(ValueError):
+            sources.of(self.root / "packages/Photos", "PhotoService")
+
+    def test_a_ready_program_is_copied_again_only_when_it_differs(self):
+        self.helpers()
+        copy, copied, real = self.output / "PhotoService", [], build.shutil.copy2
+        with patch.object(build.shutil, "copy2", lambda file, place: (copied.append(Path(file).name), real(file, place))):
+            build.place_helpers(self.output, self.ready)
+            self.assertEqual(copied, ["grammars.dat"])
+            copy.write_text("something else")
+            build.place_helpers(self.output, self.ready)
+        self.assertEqual(copied, ["grammars.dat", "PhotoService", "grammars.dat"])
+        self.assertEqual(copy.read_text(), (self.ready / "PhotoService/PhotoService").read_text())
+
     def test_a_dependency_that_is_no_folder_or_makes_nothing_is_an_error(self):
         sources = LinkedSources(self.describe)
         with self.assertRaises(LookupError):

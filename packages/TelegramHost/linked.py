@@ -4,9 +4,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
+class Unasked(LookupError):
+    pass
+
+
 class LinkedSources:
     def __init__(self, describe=None):
-        self.packages = {}
+        self.packages, self.missing = {}, None
         self.describe = describe or self.ask
 
     @staticmethod
@@ -21,6 +25,22 @@ class LinkedSources:
                 if answer:
                     self.packages[folder] = answer
 
+    def ask_what_is_linked(self, programs):
+        programs = list(programs)
+        asked = set()
+        while True:
+            self.missing = {Path(folder).resolve() for folder, _ in programs} - self.packages.keys()
+            for folder, product in programs:
+                try:
+                    self.places(folder, product)
+                except LookupError:
+                    continue
+            missing, self.missing = self.missing - asked, None
+            if not missing:
+                return
+            asked |= missing
+            self.ask_together(missing)
+
     def answer(self, folder):
         try:
             return self.describe(folder)
@@ -30,6 +50,9 @@ class LinkedSources:
     def package(self, folder):
         folder = Path(folder).resolve()
         if folder not in self.packages:
+            if self.missing is not None:
+                self.missing.add(folder)
+                raise Unasked(folder)
             self.packages[folder] = self.describe(folder)
         return self.packages[folder]
 
@@ -39,12 +62,15 @@ class LinkedSources:
             if dependency["type"] != "fileSystem":
                 raise LookupError(f"{dependency['identity']} is not a folder")
             other = Path(dependency["path"]).resolve()
+            if self.missing is not None and other not in self.packages and dependency["identity"].lower() != product.lower():
+                self.missing.add(other)
+                continue
             for made in self.package(other)["products"]:
                 if made["name"] == product:
                     return other, made["targets"]
         raise LookupError(f"Nobody makes {product} for {folder}")
 
-    def of(self, folder, product):
+    def places(self, folder, product):
         folder = Path(folder).resolve()
         targets = next((made["targets"] for made in self.package(folder)["products"] if made["name"] == product), [product])
         wanted, seen = [(folder, name) for name in targets], set()
@@ -53,14 +79,29 @@ class LinkedSources:
             if place in seen:
                 continue
             seen.add(place)
-            here, name = place
-            target = next((target for target in self.package(here)["targets"] if target["name"] == name), None)
-            if target is None:
-                raise LookupError(f"{here} has no target {name}")
-            wanted += [(here, other) for other in target.get("target_dependencies", [])]
-            for other in target.get("product_dependencies", []):
+            try:
+                wanted += self.linked_by(*place)
+            except Unasked:
+                continue
+        return seen
+
+    def linked_by(self, here, name):
+        target = next((target for target in self.package(here)["targets"] if target["name"] == name), None)
+        if target is None:
+            raise LookupError(f"{here} has no target {name}")
+        found = [(here, other) for other in target.get("target_dependencies", [])]
+        for other in target.get("product_dependencies", []):
+            try:
                 where, names = self.provider(here, other)
-                wanted += [(where, name) for name in names]
+            except LookupError:
+                if self.missing is None:
+                    raise
+                continue
+            found += [(where, name) for name in names]
+        return found
+
+    def of(self, folder, product):
+        seen = self.places(folder, product)
         manifests = {here / "Package.swift" for here, _ in seen}
         folders = {here / next(target["path"] for target in self.package(here)["targets"] if target["name"] == name) for here, name in seen}
         return sorted(manifests), sorted(folders)
