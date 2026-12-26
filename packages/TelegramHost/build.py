@@ -26,7 +26,7 @@ RUST = [ROOT / "submodules/telegram-ios/third-party" / name for name in ("mtprot
 sys.dont_write_bytecode = True
 sys.path[:0] = [str(ROOT / "tools/package-app"), str(ROOT / "core-xprojects")]
 import stamp
-from linked import LinkedSources
+from linked import LinkedSources, swift_environment
 from package import ARCHITECTURES, PROGRAM, SYSTEM, app_information, windows_resource
 import requirements
 VISUAL_STUDIO = ["-Xcxx", "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"] if SYSTEM == "Windows" else []
@@ -39,7 +39,10 @@ GRAMMARS = ROOT / "submodules/libprisma/libprisma/grammars.dat"
 
 
 def run(*command, cwd=PACKAGE, output=None, **environment):
-    return subprocess.run([str(part) for part in command], cwd=cwd, env=os.environ | environment, check=True, stdout=output, encoding="utf-8").stdout
+    environment = dict(os.environ) | environment
+    if command[0] == "swift":
+        environment = swift_environment(environment)
+    return subprocess.run([str(part) for part in command], cwd=cwd, env=environment, check=True, stdout=output, encoding="utf-8").stdout
 
 
 def architecture():

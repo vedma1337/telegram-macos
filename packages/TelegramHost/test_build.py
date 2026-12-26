@@ -12,7 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build
 import stamp
-from linked import LinkedSources
+from linked import LinkedSources, swift_environment
 
 
 def package(name, targets, products=(), dependencies=()):
@@ -21,6 +21,7 @@ def package(name, targets, products=(), dependencies=()):
             "dependencies": [{"identity": other.lower(), "type": "fileSystem", "path": f"../{other}"} for other in dependencies]}
 
 
+REAL_RUN = build.run
 PACKAGES = {
     "Photos": package("Photos", [("PhotoService", ["PhotoCore"], []), ("PhotoCore", [], ["Bytes"]), ("PhotoScreens", ["PhotoCore"], [])], dependencies=["Screens", "Loom"]),
     "Films": package("Films", [("FilmService", [], ["Interface"])], dependencies=["Loom"]),
@@ -175,6 +176,26 @@ class BuildTests(unittest.TestCase):
             copied.unlink()
             self.assertEqual(self.helpers(), [])
             self.assertEqual(copied.read_text(), "one")
+
+    def test_git_looks_only_at_tracked_files_for_swift(self):
+        asks = lambda key, environment: subprocess.run(["git", "config", "--get", key], cwd=self.root, env=environment, capture_output=True, encoding="utf-8").stdout.strip()
+        given = {key: text for key, text in os.environ.items() if not key.startswith("GIT_CONFIG")} | {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*"}
+        for start, own in ((given, "*"), ({key: text for key, text in given.items() if not key.startswith("GIT_CONFIG")}, None)):
+            quiet = swift_environment(start)
+            self.assertEqual([asks(key, quiet) for key in ("status.showUntrackedFiles", "diff.ignoreSubmodules")], ["no", "all"])
+            self.assertTrue(own is None or asks("safe.directory", quiet) == own)
+        self.write("packages/Films/new.swift", "one")
+        status = lambda environment: subprocess.run(["git", "status", "-s"], cwd=self.root, env=environment, capture_output=True, encoding="utf-8").stdout
+        self.assertIn("new.swift", status(given))
+        self.assertNotIn("new.swift", status(swift_environment(given)))
+
+    def test_only_swift_gets_these_settings(self):
+        seen = []
+        with patch.object(build.subprocess, "run", lambda command, **options: (seen.append((command[0], "GIT_CONFIG_COUNT" in options["env"])), subprocess.CompletedProcess(command, 0, ""))[1]), patch.dict(os.environ):
+            os.environ.pop("GIT_CONFIG_COUNT", None)
+            for program in ("swift", "cargo", "bash"):
+                REAL_RUN(program, "build")
+        self.assertEqual(seen, [("swift", True), ("cargo", False), ("bash", False)])
 
     def test_packages_are_asked_together(self):
         waves, sources = [], LinkedSources(self.describe)

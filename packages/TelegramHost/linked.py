@@ -1,7 +1,16 @@
 import json
+import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+QUIET_GIT = {"status.showUntrackedFiles": "no", "diff.ignoreSubmodules": "all"}
+
+
+def swift_environment(environment):
+    count = int(environment.get("GIT_CONFIG_COUNT") or 0)
+    added = {f"GIT_CONFIG_{kind}_{count + index}": text for index, setting in enumerate(QUIET_GIT.items()) for kind, text in zip(("KEY", "VALUE"), setting)}
+    return environment | added | {"GIT_CONFIG_COUNT": str(count + len(QUIET_GIT))}
 
 
 class Unasked(LookupError):
@@ -15,7 +24,7 @@ class LinkedSources:
 
     @staticmethod
     def ask(folder):
-        answer = subprocess.run(["swift", "package", "--manifest-cache", "none", "describe", "--type", "json"], cwd=folder, check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
+        answer = subprocess.run(["swift", "package", "--manifest-cache", "none", "describe", "--type", "json"], cwd=folder, env=swift_environment(dict(os.environ)), check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
         return json.loads(answer)
 
     def ask_together(self, folders):
