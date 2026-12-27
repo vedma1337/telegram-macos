@@ -168,10 +168,13 @@ open class Window: NSWindow, PlatformNamedWindow {
     }
 
     private var requestedChrome: ChromeMode = .standard
-    public var showsFilledTitlebar = false {
-        didSet {
-            if oldValue != showsFilledTitlebar { applyChrome(requestedChrome) }
+    private(set) var showsFilledTitlebar = false
+    public func fillTitlebar(_ color: CGColor, title: String?) {
+        if showsFilledTitlebar != (title != nil) {
+            showsFilledTitlebar.toggle()
+            applyChrome(requestedChrome)
         }
+        (backgroundColor, self.title) = (NSColor(cgColor: color), title ?? "")
     }
 
     public func applyChrome(_ mode: ChromeMode) {

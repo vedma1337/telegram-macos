@@ -604,7 +604,6 @@
 		29B9B2CF4D64B3C4CF4AEA48 /* SettingsUI in Frameworks */ = {isa = PBXBuildFile; productRef = F31F9758C68E1A13DB8606A5 /* SettingsUI */; };
 		4814A4962B44210D05A4FD0F /* SettingsHooksInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82B79FE406ED26EC2F7FE23 /* SettingsHooksInstall.swift */; };
 		07EF0922DAB1D45FDCF8AF9E /* InlineStickerLayer in Frameworks */ = {isa = PBXBuildFile; productRef = 4C61EB52D2B03822EFD5263F /* InlineStickerLayer */; };
-		0559C406EB7D21559190974E /* SkinWindowTitlebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16885A86FE5BC9FC9354D78 /* SkinWindowTitlebar.swift */; };
 		BD2936A2750E3FE6BCE9E2B3 /* DeclareEncodables.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE86FB0F59E064B14FB93C24 /* DeclareEncodables.swift */; };
 		0D5921F9B5563A1D0CEC7240 /* MemoryPressureMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0C8FD904616523A51200FD /* MemoryPressureMonitor.swift */; };
 		E568F0911A11424B5B985A64 /* AccountManagerSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 726D2C319EBD3AB2BA2C237F /* AccountManagerSetup.swift */; };
@@ -1642,7 +1641,6 @@
 		C24949131E5B763F00D7ED5D /* ApplicationContext.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ApplicationContext.swift; sourceTree = "<group>"; };
 		FA0FFF123456789A00000101 /* AccountTonConnect.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AccountTonConnect.swift; sourceTree = "<group>"; };
 		FA0FFF123456789A00000001 /* ApplicationServices.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ApplicationServices.swift; sourceTree = "<group>"; };
-		A16885A86FE5BC9FC9354D78 /* SkinWindowTitlebar.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SkinWindowTitlebar.swift; sourceTree = "<group>"; };
 		DE86FB0F59E064B14FB93C24 /* DeclareEncodables.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DeclareEncodables.swift; sourceTree = "<group>"; };
 		C250B0321DB788B3004E9FBE /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		C250B0341DB78A0A004E9FBE /* Quartz.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Quartz.framework; path = System/Library/Frameworks/Quartz.framework; sourceTree = SDKROOT; };
@@ -2869,7 +2867,6 @@
 			isa = PBXGroup;
 			children = (
 				DE86FB0F59E064B14FB93C24 /* DeclareEncodables.swift */,
-				A16885A86FE5BC9FC9354D78 /* SkinWindowTitlebar.swift */,
 				AC0C8FD904616523A51200FD /* MemoryPressureMonitor.swift */,
 				2728991826CBC0D100F4D288 /* UNUserNotifications.swift */,
 			);
@@ -4881,7 +4878,6 @@
 				E568F0911A11424B5B985A64 /* AccountManagerSetup.swift in Sources */,
 				0D5921F9B5563A1D0CEC7240 /* MemoryPressureMonitor.swift in Sources */,
 				BD2936A2750E3FE6BCE9E2B3 /* DeclareEncodables.swift in Sources */,
-				0559C406EB7D21559190974E /* SkinWindowTitlebar.swift in Sources */,
 				3D7E4C18318A9F29313300CE /* PeerInfoUIHooksInstall.swift in Sources */,
 				8B09F9C014E907AE80910FE9 /* ChatListUIHooksInstall.swift in Sources */,
 				CF3044E7BC85202D41532337 /* ChatUIHooksInstall.swift in Sources */,

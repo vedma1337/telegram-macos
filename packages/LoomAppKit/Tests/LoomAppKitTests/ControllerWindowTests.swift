@@ -7,18 +7,20 @@ final class ControllerWindowTests: XCTestCase {
     func testFilledTitlebarRestoresLatestRequestedChrome() {
         let window = makeWindow()
         window.applyChrome(.standard)
-        window.showsFilledTitlebar = true
+        window.fillTitlebar(NSColor.red.cgColor, title: "Telegram (3)")
         XCTAssertEqual(window.titleVisibility, .visible)
         XCTAssertTrue(window.titlebarAppearsTransparent)
         window.applyChrome(.compact)
-        window.showsFilledTitlebar = false
+        window.fillTitlebar(NSColor.white.cgColor, title: nil)
         XCTAssertEqual(window.titleVisibility, .visible)
         XCTAssertFalse(window.titlebarAppearsTransparent)
-        window.showsFilledTitlebar = true
+        window.fillTitlebar(NSColor.red.cgColor, title: "Telegram (3)")
         window.applyChrome(.standard)
         XCTAssertEqual(window.titleVisibility, .visible)
-        window.showsFilledTitlebar = false
+        window.fillTitlebar(NSColor.white.cgColor, title: nil)
         XCTAssertEqual(window.titleVisibility, .hidden)
+        XCTAssertEqual(window.backgroundColor, NSColor(cgColor: NSColor.white.cgColor))
+        XCTAssertEqual(window.title, "")
     }
 
     func testControllerLoadsOnceAndPublishesLifecycle() {

@@ -116,6 +116,10 @@ final class StartApp {
         navigation.loadViewIfNeeded(window.root.bounds)
         navigation.viewWillAppear(false)
         window.root.addSubview(navigation.view)
+        let account = shared.activeAccountsWithInfo |> map { state in state.accounts.first { $0.account.id == state.primary }?.account } |> distinctUntilChanged(isEqual: { $0 === $1 })
+        subscriptions.add(LoomSkinHost.followTitlebar(unreadCount: account |> mapToSignal { [shared] in $0.map { accountBadgeCount($0, sharedContext: shared) } ?? .single(0) }) { [window] color, title in
+            (window.titleBarColor, window.title) = (title.map { _ in color }, title ?? "Telegram")
+        })
         window.makeKeyAndOrderFront(nil)
         navigation.viewDidAppear(false)
         shared.showUpgrade = { [window] progress, running in

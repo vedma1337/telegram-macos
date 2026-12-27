@@ -15,6 +15,7 @@ import TelegramCallsCore
 import ChatHeaderPanels
 import ChatMessageContent
 import ChatModeTypes
+import LoomAppKit
 import TelegramUtils
 import WalletContext
 import WalletUI
@@ -29,7 +30,7 @@ import ChatListUI
 
 final class AccountContext: AccountContextBase {
     #if !SHARE
-    private let skinTitlebar: SkinWindowTitlebar?
+    private let skinTitlebar: Disposable?
     private let walletContextStorage: Any?
     private let walletAvailabilityRefresh = MetaDisposable()
     private var isRefreshingWalletAvailability = false
@@ -88,7 +89,7 @@ final class AccountContext: AccountContextBase {
         let engine = TelegramEngine(account: account)
         var walletAvailability: ValuePromise<Bool>?
         #if !SHARE
-        self.skinTitlebar = isExternal ? nil : SkinWindowTitlebar(window: window, unreadCount: accountBadgeCount(account, sharedContext: sharedContext))
+        self.skinTitlebar = isExternal ? nil : LoomSkinHost.followTitlebar(unreadCount: accountBadgeCount(account, sharedContext: sharedContext)) { [weak window = window as? Window] in window?.fillTitlebar($0, title: $1) }
 
         if #available(macOS 10.15, *), !isSupport && !isExternal {
             let accountIsCurrent = sharedContext.activeAccounts
@@ -191,7 +192,7 @@ final class AccountContext: AccountContextBase {
     private func cleanupMac() {
         #if !SHARE
         walletAvailabilityRefresh.dispose()
-        skinTitlebar?.cleanup()
+        skinTitlebar?.dispose()
         #endif
     }
 }

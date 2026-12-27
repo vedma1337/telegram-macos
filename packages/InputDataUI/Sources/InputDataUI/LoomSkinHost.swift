@@ -83,6 +83,23 @@ public enum LoomSkinHost {
     private static let chatTokenStore = Atomic<Value>(value: .record(LoomRecord()))
     public static var chatTokens: Value { chatTokenStore.with { $0 } }
     public static var titlebar: (text: String, day: LoomColor?, night: LoomColor?, unread: Bool)?
+    public static func followTitlebar(unreadCount: Signal<Int32, NoError>, show: @escaping (_ color: LoomColor, _ title: String?) -> Void) -> Disposable {
+        let skins = Signal<Void, NoError> { subscriber in
+            subscriber.putNext(())
+            let observation = NotificationCenter.default.observe([changed]) { subscriber.putNext(()) }
+            return ActionDisposable { observation.cancel() }
+        }
+        let counts = skins |> map { titlebar?.unread == true } |> distinctUntilChanged |> mapToSignal { $0 ? .single(0) |> then(unreadCount |> deliverOnMainQueue) : .single(0) } |> distinctUntilChanged
+        var isFilled = false
+        return combineLatest(skins, .single(()) |> then(appearanceSignal |> map { _ in () }), counts).start(next: { _, _, count in
+            if let bar = titlebar {
+                show((theme.colors.isDark ? bar.night : bar.day) ?? theme.colors.background.cgColor, bar.unread && count > 0 ? "\(bar.text) (\(count))" : bar.text)
+            } else if isFilled {
+                show(theme.colors.grayBackground.cgColor, nil)
+            }
+            isFilled = titlebar != nil
+        })
+    }
     public static var presentations = [String: Value]()
     public static var motionDuration, modalCornerRadius: Int?
     private static let tokenStore = Atomic<[String: Int]>(value: [:])
