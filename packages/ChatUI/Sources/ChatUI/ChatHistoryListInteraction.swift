@@ -12,7 +12,7 @@ import SwiftSignalKit
 import TelegramCore
 import TelegramTheme
 
-extension ChatLoomHistoryList {
+extension ChatLoomHistoryList: LoomListHost {
     private var mouseUpEvent: PlatformInputEvent? {
         Platform.current.input.currentEvent.flatMap { $0.kind == .mouseUp ? $0 : nil }
     }
@@ -71,17 +71,6 @@ extension ChatLoomHistoryList {
         bindNative(interaction)
     }
 
-    private static func tagged(_ row: Element, key: Int) -> Element? {
-        let id = "m\(key)"
-        var element = row
-        for _ in 0 ..< 5 {
-            if element.style.id == id { return element }
-            guard let child = element.children.first else { return nil }
-            element = child
-        }
-        return element.style.id == id ? element : nil
-    }
-
     func realizedRow(atWindowPoint point: NSPoint) -> (key: Int, rect: CGRect)? {
         realizedRow(at: root.convert(point, from: nil))
     }
@@ -99,14 +88,9 @@ extension ChatLoomHistoryList {
     }
 
     func realizedRow(at local: CGPoint) -> (key: Int, rect: CGRect)? {
-        guard root.window != nil, let list = root.runtime.lazyForEaches.first, let rows = list.lazyRows,
-              let span = list.realizedSpan else { return nil }
-        guard root.bounds.contains(local) else { return nil }
-        for index in span where rows.indices.contains(index) {
-            guard let row = rows[index], let key = rows.count == order.count ? order[index] : root.runtime.rowKey(of: row)?.asInt,
-                  let element = Self.tagged(row, key: key) else { continue }
-            let rect = root.rect(of: element)
-            if rect.contains(local) { return (key, rect) }
+        guard root.window != nil, root.bounds.contains(local) else { return nil }
+        for key in root.realizedRowKeys.lazy.compactMap(\.asInt) {
+            if let rect = realizedRowRect(key: key), rect.contains(local) { return (key, rect) }
         }
         return nil
     }
@@ -287,16 +271,12 @@ extension ChatLoomHistoryList {
         return drawnTarget(key: hit.key, rect: hit.rect)
     }
 
-    func realizedRowElement(key: Int) -> Element? {
-        guard let list = root.runtime.lazyForEaches.first, let rows = list.lazyRows, let position = positions[key] else { return nil }
-        let index = order.count - 1 - position
-        let row = rows.count == order.count ? rows[index] : list.children.first { root.runtime.rowKey(of: $0) == .int(key) }
-        guard let row, let element = Self.tagged(row, key: key), root.isRendered(element) else { return nil }
-        return element
+    func rowLocation(key: Int) -> (index: Int, count: Int, id: String)? {
+        positions[key].map { (order.count - 1 - $0, order.count, "m\(key)") }
     }
 
     func drawnRowRect(key: Int) -> CGRect? {
-        realizedRowElement(key: key).map { root.rect(of: $0) }
+        realizedRowRect(key: key)
     }
 
     func drawnTarget(key: Int) -> ChatLoomDrawnRowTarget? {
@@ -304,17 +284,11 @@ extension ChatLoomHistoryList {
     }
 
     func drawnPressable(key: Int, id: String) -> Element? {
-        guard let element = realizedRowElement(key: key) else { return nil }
-        var found: Element?
-        element.forEachDescendant { if found == nil, $0.style.id == id { found = $0 } }
-        return found
+        realizedRowPart(key: key) { $0.style.id == id }
     }
 
     func drawnPressable(key: Int, atRoot point: CGPoint) -> Element? {
-        guard let element = realizedRowElement(key: key) else { return nil }
-        var found: Element?
-        element.forEachDescendant { if $0.style.pressScale != 1, root.isRendered($0), root.rect(of: $0).contains(point) { found = $0 } }
-        return found
+        realizedRowPart(key: key, last: true) { $0.style.pressScale != 1 && root.isRendered($0) && root.rect(of: $0).contains(point) }
     }
 
     func drawnTarget(for item: HostedRowItem) -> ChatLoomDrawnRowTarget? {
